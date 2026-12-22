@@ -82,7 +82,8 @@ fn total_ram_gb() -> f64 {
 
         #[link(name = "kernel32")]
         unsafe extern "system" {
-            fn GlobalMemoryStatusEx(buffer: *mut MemoryStatusEx) -> i32;
+            #[link_name = "GlobalMemoryStatusEx"]
+            fn global_memory_status_ex(buffer: *mut MemoryStatusEx) -> i32;
         }
 
         let mut status = MemoryStatusEx {
@@ -91,7 +92,7 @@ fn total_ram_gb() -> f64 {
         };
         // SAFETY: status is a valid, correctly sized MEMORYSTATUSEX buffer
         // and remains alive for the duration of the Win32 call.
-        if unsafe { GlobalMemoryStatusEx(&mut status) } != 0 && status.total_physical > 0 {
+        if unsafe { global_memory_status_ex(&mut status) } != 0 && status.total_physical > 0 {
             return status.total_physical as f64 / (1024.0 * 1024.0 * 1024.0);
         }
 
