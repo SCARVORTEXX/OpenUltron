@@ -62,8 +62,42 @@ fn total_ram_gb() -> f64 {
     }
     #[cfg(target_os = "windows")]
     {
+        // Prefer the native Win32 API: WMIC is deprecated and may be absent
+        // on newer Windows installations. If it is unavailable, try WMIC as
+        // a compatibility fallback before conservatively selecting the
+        // smallest model.
+        #[repr(C)]
+        #[derive(Default)]
+        struct MemoryStatusEx {
+            length: u32,
+            memory_load: u32,
+            total_physical: u64,
+            available_physical: u64,
+            total_page_file: u64,
+            available_page_file: u64,
+            total_virtual: u64,
+            available_virtual: u64,
+            available_extended_virtual: u64,
+        }
+
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GlobalMemoryStatusEx(buffer: *mut MemoryStatusEx) -> i32;
+        }
+
+        let mut status = MemoryStatusEx {
+            length: std::mem::size_of::<MemoryStatusEx>() as u32,
+            ..Default::default()
+        };
+        // SAFETY: status is a valid, correctly sized MEMORYSTATUSEX buffer
+        // and remains alive for the duration of the Win32 call.
+        if unsafe { GlobalMemoryStatusEx(&mut status) } != 0 && status.total_physical > 0 {
+            return status.total_physical as f64 / (1024.0 * 1024.0 * 1024.0);
+        }
+
         use std::process::Command;
-        // wmic returns TotalVisibleMemorySize in KB
+        // WMIC returns TotalVisibleMemorySize in KB; keep it as a fallback
+        // for systems where the native API call unexpectedly fails.
         if let Ok(output) = Command::new("wmic")
             .args(["OS", "get", "TotalVisibleMemorySize", "/value"])
             .output()
@@ -72,14 +106,18 @@ fn total_ram_gb() -> f64 {
                 for line in s.lines() {
                     if let Some(val) = line.strip_prefix("TotalVisibleMemorySize=") {
                         if let Ok(kb) = val.trim().parse::<u64>() {
-                            return kb as f64 / (1024.0 * 1024.0);
+                            if kb > 0 {
+                                return kb as f64 / (1024.0 * 1024.0);
+                            }
                         }
                     }
                 }
             }
         }
     }
-    8.0
+    // Unknown memory is not evidence that 8 GB is available. Selecting the
+    // tiny fallback avoids unexpectedly downloading a multi-GB local model.
+    0.0
 }
 
 /// Return the Qwen3.5 models that fit in `ram_gb`, smallest first.
