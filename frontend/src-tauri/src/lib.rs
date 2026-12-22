@@ -4400,6 +4400,19 @@ mod tests {
     }
 
     #[test]
+    fn boot_plan_ollama_uses_tiny_fallback_when_ram_detection_is_unknown() {
+        // total_ram_gb returns 0.0 when every platform-specific probe fails.
+        // Unknown RAM must never be treated as 8 GB or trigger a multi-GB pull.
+        let cfg = InferenceConfig {
+            kind: SourceKind::Ollama,
+            ..Default::default()
+        };
+        let plan = boot_plan(&cfg, 0.0);
+        assert_eq!(plan.model_to_pull.as_deref(), Some(super::FALLBACK_MODEL));
+        assert!(plan.launch_ollama);
+    }
+
+    #[test]
     fn upsert_engine_host_writes_into_empty_config() {
         let out = upsert_engine_host("", "lmstudio", "http://localhost:1234").unwrap();
         let doc: toml_edit::DocumentMut = out.parse().unwrap();
