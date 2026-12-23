@@ -23,6 +23,9 @@ server first, then configure its local endpoint.
 - Self-development remains gated: ULTRON presents a plan, waits for the user to
   say go, works in an isolated Git worktree, runs its own checks and review, and
   does not push changes automatically.
+- Planning and review use OpenCode's read-only agent; implementation uses its
+  build agent. The self-dev server receives a filtered environment, not the user's
+  API keys or unrelated credentials.
 
 ## Fish Speech voice
 
