@@ -61,7 +61,9 @@ def test_music_generation_saves_audio_and_uses_ace_step_api(
     tmp_path, monkeypatch
 ):
     client = _Client()
-    monkeypatch.setattr("ultron.tools.music_generation.httpx.Client", lambda **kwargs: client)
+    monkeypatch.setattr(
+        "ultron.tools.music_generation.httpx.Client", lambda **kwargs: client
+    )
     monkeypatch.setattr("ultron.tools.music_generation.time.sleep", lambda _: None)
     monkeypatch.setenv("ACE_STEP_BASE_URL", "http://127.0.0.1:8001")
     monkeypatch.setenv("ACE_STEP_API_KEY", "test-token")
