@@ -234,7 +234,14 @@ def _agent_run(
         key: value
         for key, value in os.environ.items()
         if not key.upper().endswith(
-            ("_API_KEY", "_TOKEN", "_PASSWORD", "_SECRET", "_PRIVATE_KEY", "_ACCESS_KEY")
+            (
+                "_API_KEY",
+                "_TOKEN",
+                "_PASSWORD",
+                "_SECRET",
+                "_PRIVATE_KEY",
+                "_ACCESS_KEY",
+            )
         )
     }
     engine = SimpleNamespace(engine_id="openai-compatible", _host=OMNIROUTE)
