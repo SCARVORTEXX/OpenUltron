@@ -521,3 +521,8 @@ def test_ollama_tool_calls_normalize_non_object_arguments() -> None:
         {},
         {},
     ]
+
+
+def test_qwen_brain_exposes_ace_step_music_generation_tool() -> None:
+    names = [tool["function"]["name"] for tool in b._tools()]
+    assert "music_generate" in names
