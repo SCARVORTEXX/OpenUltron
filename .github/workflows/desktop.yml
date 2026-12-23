@@ -202,7 +202,7 @@ jobs:
             echo "::error::Desktop build cannot start; configure required repository secrets:$missing"
             exit 1
           fi
-          if [[ "${{ github.ref }}" == refs/tags/desktop-v* ]]; then
+          if [[ "$GITHUB_REF" == refs/tags/desktop-v* ]]; then
             apple_missing=""
             [ -z "$APPLE_CERTIFICATE" ] && apple_missing="$apple_missing APPLE_CERTIFICATE"
             [ -z "$APPLE_CERTIFICATE_PASSWORD" ] && apple_missing="$apple_missing APPLE_CERTIFICATE_PASSWORD"
