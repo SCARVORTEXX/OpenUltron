@@ -67,9 +67,7 @@ def test_self_dev_uses_opencode_build_mode_for_coding_steps(monkeypatch, tmp_pat
 def test_self_dev_keeps_claude_code_as_an_explicit_fallback(monkeypatch):
     monkeypatch.setattr(self_dev, "DEV_BACKEND", "claude_code")
     with patch.object(self_dev, "_claude", return_value="Claude result") as claude:
-        result = self_dev._agent_run(
-            "Prompt", "model", "Read", "Read", 60, "rules"
-        )
+        result = self_dev._agent_run("Prompt", "model", "Read", "Read", 60, "rules")
 
     assert result == "Claude result"
     claude.assert_called_once_with("Prompt", "model", "Read", "Read", 60, "rules")
@@ -80,6 +78,7 @@ def test_self_dev_rejects_unknown_backend(monkeypatch, tmp_path):
     monkeypatch.setattr(self_dev, "_job", {"dir": tmp_path})
     with pytest.raises(RuntimeError, match="ULTRON_DEV_BACKEND"):
         self_dev._agent_run("Prompt", "model", "Read", "Read", 60, "rules")
+
 
 def test_self_dev_review_uses_configured_backend_in_read_only_mode(
     monkeypatch, tmp_path
