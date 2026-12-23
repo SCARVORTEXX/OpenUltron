@@ -223,14 +223,6 @@ def _agent_run(
     base_url = OMNIROUTE.rstrip("/")
     if not base_url.endswith("/v1"):
         base_url += "/v1"
-    api_key = os.environ.get("OMNIROUTE_API_KEY", "").strip()
-    if not api_key:
-        try:
-            from ultron.server.cloud_router import _load_keys
-
-            api_key = _load_keys().get("OMNIROUTE_API_KEY", "")
-        except Exception:
-            api_key = ""
     safe_env = {
         key: value
         for key, value in os.environ.items()
