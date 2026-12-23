@@ -117,6 +117,7 @@ desktop = [
 ]
 # Local neural TTS. Kokoro pulls spacy/misaki for G2P; espeak-ng must also be
 # present on PATH (brew install espeak-ng) for out-of-dictionary words.
+fish-speech = ["ormsgpack>=1.0"]
 voice = [
     "kokoro>=0.9",
     "soundfile>=0.12",
