@@ -637,12 +637,20 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
         if not words or not _asked(said, r"\b(forget|delete|remove|erase|bhool)\b"):
             return "Only forget things when the user asks."
         with _lock, db() as con:
+            # Treat the requested text literally: LIKE would interpret user-supplied
+            # '%' and '_' as wildcards and could delete unrelated memories.
             n = con.execute(
-                "DELETE FROM memory WHERE fact LIKE ?", (f"%{words}%",)
+                "DELETE FROM memory WHERE instr(lower(fact), lower(?)) > 0",
+                (words,),
             ).rowcount
         return f"Forgot {n} thing(s)." if n else "I had nothing like that saved."
 
     if name == "recall":
+        if not _asked(
+            said,
+            r"\b(memory|memories|remembered|recall|what do you remember|what did i ask you to remember)\b",
+        ):
+            return "Only read saved memories when the user asks to recall or review them."
         return {"remembered": memory_facts(200)}
 
     if name == "set_reminder":
