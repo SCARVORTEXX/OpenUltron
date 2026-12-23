@@ -469,3 +469,49 @@ def test_local_stream_returns_native_tool_calls(
             "function": {"name": "system_status", "arguments": "{}"},
         }
     ]
+
+
+def test_local_payload_recovers_from_malformed_tool_arguments() -> None:
+    messages = [
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": "bad-json",
+                    "function": {
+                        "name": "system_status",
+                        "arguments": "{not-json",
+                    },
+                },
+                {
+                    "id": "wrong-shape",
+                    "function": {
+                        "name": "system_status",
+                        "arguments": "[1, 2, 3]",
+                    },
+                },
+            ],
+        }
+    ]
+
+    payload = b._local_payload(messages, stream=False, tools=True)
+
+    assert payload["messages"][0]["tool_calls"] == [
+        {"function": {"name": "system_status", "arguments": {}}},
+        {"function": {"name": "system_status", "arguments": {}}},
+    ]
+
+
+def test_ollama_tool_calls_normalize_non_object_arguments() -> None:
+    calls = [
+        {"function": {"name": "system_status", "arguments": "not-json"}},
+        {"function": {"name": "system_status", "arguments": [1, 2]}},
+    ]
+
+    normalized = b._ollama_tool_calls(calls)
+
+    assert [json.loads(call["function"]["arguments"]) for call in normalized] == [
+        {},
+        {},
+    ]
