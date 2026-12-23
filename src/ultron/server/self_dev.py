@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
 import subprocess
 import threading
 import time
@@ -230,6 +231,13 @@ def _agent_run(
             api_key = _load_keys().get("OMNIROUTE_API_KEY", "")
         except Exception:
             api_key = ""
+    safe_env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.upper().endswith(
+            ("_API_KEY", "_TOKEN", "_PASSWORD", "_SECRET", "_PRIVATE_KEY", "_ACCESS_KEY")
+        )
+    }
     engine = SimpleNamespace(engine_id="openai-compatible", _host=OMNIROUTE)
     agent = OpenCodeAgent(
         engine,
@@ -239,7 +247,10 @@ def _agent_run(
         provider_id="ultron",
         provider_base_url=base_url,
         model_id=model,
-        api_key=api_key,
+        # Use the gateway's non-secret local token; never expose user API keys.
+        api_key="omniroute",
+        server_password=secrets.token_urlsafe(32),
+        server_env=safe_env,
         timeout=timeout,
     )
     try:
