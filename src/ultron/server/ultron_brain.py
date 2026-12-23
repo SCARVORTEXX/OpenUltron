@@ -589,6 +589,30 @@ _STARTED = time.time()
 _OMNIROUTE_DOWN_UNTIL = 0.0
 
 
+def _ollama_tool_calls(calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Normalize Ollama's native tool-call objects to the agent's OpenAI-style shape."""
+    normalized = []
+    for index, call in enumerate(calls):
+        fn = call.get("function") or {}
+        arguments = fn.get("arguments") or {}
+        if isinstance(arguments, str):
+            try:
+                arguments = json.loads(arguments)
+            except json.JSONDecodeError:
+                arguments = {}
+        normalized.append(
+            {
+                "id": call.get("id") or f"ollama-call-{index}",
+                "type": "function",
+                "function": {
+                    "name": fn.get("name") or "",
+                    "arguments": json.dumps(arguments),
+                },
+            }
+        )
+    return normalized
+
+
 def _local_payload(
     messages: list[dict[str, Any]],
     *,
@@ -597,17 +621,33 @@ def _local_payload(
     own_browser: bool = True,
 ) -> dict[str, Any]:
     """Build an Ollama chat request, retaining tool history when tools are enabled."""
+    local_messages = []
+    for message in messages:
+        if message.get("role") == "tool" and not tools:
+            continue
+        item = {
+            key: message[key]
+            for key in ("role", "content", "tool_name")
+            if key in message
+        }
+        if message.get("tool_calls"):
+            item["tool_calls"] = [
+                {
+                    "function": {
+                        "name": call.get("function", {}).get("name", ""),
+                        "arguments": (
+                            json.loads(call["function"]["arguments"])
+                            if isinstance(call.get("function", {}).get("arguments"), str)
+                            else call.get("function", {}).get("arguments", {})
+                        ),
+                    }
+                }
+                for call in message["tool_calls"]
+            ]
+        local_messages.append(item)
     payload: dict[str, Any] = {
         "model": LOCAL_MODEL,
-        "messages": [
-            {
-                key: m[key]
-                for key in ("role", "content", "tool_calls", "tool_name")
-                if key in m
-            }
-            for m in messages
-            if tools or m.get("role") != "tool"
-        ],
+        "messages": local_messages,
         "stream": stream,
         # Qwen3.5 spends 20-30s thinking silently on CPU unless think=False;
         # native /api/chat also honors num_ctx and num_predict.
@@ -652,7 +692,7 @@ def _local(
     return {
         "role": "assistant",
         "content": message.get("content") or "",
-        "tool_calls": message.get("tool_calls") or None,
+        "tool_calls": _ollama_tool_calls(message.get("tool_calls") or []) or None,
     }
 
 
@@ -682,7 +722,7 @@ def _local_stream(
             message = chunk.get("message") or {}
             delta = message.get("content") or ""
             if message.get("tool_calls"):
-                tool_calls.extend(message["tool_calls"])
+                tool_calls.extend(_ollama_tool_calls(message["tool_calls"]))
             if delta:
                 if not marked:
                     _BRAIN.update(model=LOCAL_MODEL, ms=int((time.time() - t) * 1000))
@@ -728,7 +768,7 @@ def _chat(messages: list[dict[str, Any]], tools: bool) -> dict[str, Any]:
         logger.warning(
             "Cloud brain failed (%s); using local %s with native tool support", exc, LOCAL_MODEL
         )
-        return _local(messages)
+        return _local(messages, tools=tools)
 
 
 def _chat_stream(  # -> Generator[str, None, dict]
@@ -820,7 +860,7 @@ def _chat_stream(  # -> Generator[str, None, dict]
         ):
             _OMNIROUTE_DOWN_UNTIL = time.monotonic() + 30.0
         logger.warning(
-            "Cloud brain stream failed (%s); using local %s without tools",
+            "Cloud brain stream failed (%s); using local %s with native tool support",
             exc,
             LOCAL_MODEL,
         )
