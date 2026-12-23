@@ -8,7 +8,7 @@ For each platform below, start from a fresh user account / VM snapshot. Run the 
 
 | Platform | One-liner | Verify |
 |---|---|---|
-| Windows 10/11 fresh user account | `irm https://divineiroinics.github.io/OpenUltron/install.ps1 \| iex` | Windows checks below |
+| Windows 10/11 fresh user account | `./deploy/windows/install.ps1 -SkipService` (from the checkout) | Windows checks below |
 | macOS Intel laptop | `curl -fsSL <url> \| bash` | (1)–(8) below |
 | macOS ARM laptop | same | (1)–(8) |
 | Ubuntu 22.04 fresh VM | same | (1)–(8) |
