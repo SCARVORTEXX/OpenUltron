@@ -545,4 +545,3 @@ def test_explicit_server_env_does_not_inherit_parent_secrets(monkeypatch, tmp_pa
     assert "OPENAI_API_KEY" not in env
     assert "HOME" not in env
     agent.close()
-
