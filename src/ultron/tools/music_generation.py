@@ -108,7 +108,8 @@ class MusicGenerateTool(BaseTool):
                     "output_dir": {
                         "type": "string",
                         "description": (
-                            "Folder for the generated audio; defaults to ~/Music/ULTRON."
+                            "Folder for the generated audio; defaults to "
+                            "~/Music/ULTRON."
                         ),
                     },
                 },
