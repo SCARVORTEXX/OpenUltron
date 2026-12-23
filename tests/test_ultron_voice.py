@@ -40,9 +40,7 @@ def test_ultron_voice_routes_to_fish_speech_when_selected(monkeypatch):
 
 
 def test_ultron_voice_preserves_edge_default_when_fish_not_selected(monkeypatch):
-    monkeypatch.setattr(
-        ultron_voice, "_fish_speech_settings", lambda: (False, "", 1.0)
-    )
+    monkeypatch.setattr(ultron_voice, "_fish_speech_settings", lambda: (False, "", 1.0))
     edge = MagicMock()
     edge.Communicate.return_value.stream.return_value = _edge_stream()
     monkeypatch.setitem(sys.modules, "edge_tts", edge)
