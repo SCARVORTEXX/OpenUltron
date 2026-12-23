@@ -81,7 +81,9 @@ def test_self_dev_rejects_unknown_backend(monkeypatch, tmp_path):
     with pytest.raises(RuntimeError, match="ULTRON_DEV_BACKEND"):
         self_dev._agent_run("Prompt", "model", "Read", "Read", 60, "rules")
 
-def test_self_dev_review_uses_configured_backend_in_read_only_mode(monkeypatch, tmp_path):
+def test_self_dev_review_uses_configured_backend_in_read_only_mode(
+    monkeypatch, tmp_path
+):
     monkeypatch.setattr(self_dev, "_job", {"dir": tmp_path, "request": "Add a feature"})
     monkeypatch.setattr(self_dev, "_git", lambda *args, **kwargs: "diff --git a/a.py")
     with patch.object(self_dev, "_agent_run", return_value="APPROVE") as agent_run:
