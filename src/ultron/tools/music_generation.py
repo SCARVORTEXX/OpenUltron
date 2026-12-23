@@ -49,7 +49,9 @@ def _result_file(value: Any) -> str:
         try:
             value = json.loads(value)
         except json.JSONDecodeError as exc:
-            raise RuntimeError("ACE-Step returned an invalid generation result.") from exc
+            raise RuntimeError(
+                "ACE-Step returned an invalid generation result."
+            ) from exc
     if isinstance(value, dict):
         value = [value]
     if not isinstance(value, list) or not value or not isinstance(value[0], dict):
@@ -81,7 +83,9 @@ class MusicGenerateTool(BaseTool):
                 "properties": {
                     "prompt": {
                         "type": "string",
-                        "description": "Music style, mood, instruments and arrangement.",
+                        "description": (
+                            "Music style, mood, instruments and arrangement."
+                        ),
                     },
                     "lyrics": {
                         "type": "string",
@@ -89,7 +93,9 @@ class MusicGenerateTool(BaseTool):
                     },
                     "duration": {
                         "type": "number",
-                        "description": "Audio duration in seconds (10-600; default 30).",
+                        "description": (
+                            "Audio duration in seconds (10-600; default 30)."
+                        ),
                     },
                     "bpm": {
                         "type": "integer",
@@ -101,7 +107,9 @@ class MusicGenerateTool(BaseTool):
                     },
                     "output_dir": {
                         "type": "string",
-                        "description": "Folder for the generated audio; defaults to ~/Music/ULTRON.",
+                        "description": (
+                            "Folder for the generated audio; defaults to ~/Music/ULTRON."
+                        ),
                     },
                 },
                 "required": ["prompt"],
@@ -116,7 +124,9 @@ class MusicGenerateTool(BaseTool):
         lyrics = str(params.get("lyrics", "")).strip()
         if not prompt:
             return ToolResult(
-                tool_name="music_generate", content="A music prompt is required.", success=False
+                tool_name="music_generate",
+                content="A music prompt is required.",
+                success=False,
             )
         if len(prompt) > 4000 or len(lyrics) > 12000:
             return ToolResult(
@@ -183,13 +193,19 @@ class MusicGenerateTool(BaseTool):
                             json={"task_id_list": [task_id]},
                         )
                     )
-                    if not isinstance(data, list) or not data or not isinstance(data[0], dict):
+                    if (
+                        not isinstance(data, list)
+                        or not data
+                        or not isinstance(data[0], dict)
+                    ):
                         time.sleep(2)
                         continue
                     item = data[0]
                     status = item.get("status")
                     if status == 2:
-                        raise RuntimeError("ACE-Step reported that music generation failed.")
+                        raise RuntimeError(
+                            "ACE-Step reported that music generation failed."
+                        )
                     if status == 1:
                         result_items = [item]
                         break
@@ -212,7 +228,8 @@ class MusicGenerateTool(BaseTool):
                 params.get("output_dir") or (Path.home() / "Music" / "ULTRON")
             ).expanduser()
             output_dir.mkdir(parents=True, exist_ok=True)
-            output_path = output_dir / f"ultron-music-{uuid.uuid4().hex[:10]}.{audio_format}"
+            filename = f"ultron-music-{uuid.uuid4().hex[:10]}.{audio_format}"
+            output_path = output_dir / filename
             output_path.write_bytes(audio)
 
             return ToolResult(
@@ -227,7 +244,14 @@ class MusicGenerateTool(BaseTool):
                     "task_id": task_id,
                 },
             )
-        except (ValueError, TypeError, OSError, httpx.HTTPError, RuntimeError, TimeoutError) as exc:
+        except (
+            ValueError,
+            TypeError,
+            OSError,
+            httpx.HTTPError,
+            RuntimeError,
+            TimeoutError,
+        ) as exc:
             return ToolResult(
                 tool_name="music_generate",
                 content=f"Music generation failed: {type(exc).__name__}: {exc}",
