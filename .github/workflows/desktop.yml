@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to build (e.g. v1.0.2.dev500). If set, autotag dispatches use this. github.ref still controls the checkout.'
+        description: 'Optional version override (e.g. 1.0.2.dev500). Checkout still follows the selected ref.'
         required: false
         type: string
 
@@ -432,6 +432,8 @@ jobs:
       - name: Determine release info
         id: release-info
         shell: bash
+        env:
+          DISPATCH_VERSION: ${{ inputs.tag }}
         run: |
           if [[ "${{ github.ref }}" == refs/tags/desktop-v* ]]; then
             # Explicit stable desktop release tag
@@ -452,25 +454,31 @@ jobs:
             echo "name=Desktop (Edge Build)" >> "$GITHUB_OUTPUT"
             echo "prerelease=true" >> "$GITHUB_OUTPUT"
           else
-            # workflow_dispatch fallback (manual UI dispatch without --ref).
-            # Derive a PEP 440 dev version aligned with autotag.yml so we
-            # don't burn the X.Y.Z release-version namespace.
-            # pyproject.toml no longer carries a static version (#526), so the
-            # base comes from the latest plain release tag (vX.Y.Z), matching
-            # autotag.yml. .dev/.rc/desktop-* tags are excluded.
-            LATEST_RELEASE=$(git tag --list 'v[0-9]*' --merged HEAD \
-              | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
-            if [[ -z "$LATEST_RELEASE" ]]; then
-              echo "::error::No release tag (vX.Y.Z) reachable from HEAD"
-              exit 1
-            fi
-            BASE="${LATEST_RELEASE#v}"
-            MAJOR=$(echo "$BASE" | cut -d. -f1)
-            MINOR=$(echo "$BASE" | cut -d. -f2)
-            PATCH=$(echo "$BASE" | cut -d. -f3 | sed -E 's/[^0-9].*$//')
-            NEXT_PATCH=$((PATCH + 1))
+            # Manual dispatches are rolling edge builds. Honour an optional
+            # PEP 440 version override; otherwise derive one from the latest
+            # plain release tag. A fresh fork with no release tags starts at
+            # 0.1.0.devN rather than failing before the build can begin.
             BUILD=$(git rev-list --count HEAD)
-            VERSION="${MAJOR}.${MINOR}.${NEXT_PATCH}.dev${BUILD}"
+            if [[ -n "$DISPATCH_VERSION" ]]; then
+              VERSION="${DISPATCH_VERSION#v}"
+              if [[ ! "$VERSION" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+(\\.dev[0-9]+)?$ ]]; then
+                echo "::error::Invalid manual desktop version: $VERSION"
+                exit 1
+              fi
+            else
+              LATEST_RELEASE=$(git tag --list 'v[0-9]*' --merged HEAD \
+                | grep -E '^v[0-9]+\\.[0-9]+\\.[0-9]+$' | sort -V | tail -1)
+              if [[ -z "$LATEST_RELEASE" ]]; then
+                BASE="0.1.0"
+              else
+                BASE="${LATEST_RELEASE#v}"
+              fi
+              MAJOR=$(echo "$BASE" | cut -d. -f1)
+              MINOR=$(echo "$BASE" | cut -d. -f2)
+              PATCH=$(echo "$BASE" | cut -d. -f3 | sed -E 's/[^0-9].*$//')
+              NEXT_PATCH=$((PATCH + 1))
+              VERSION="${MAJOR}.${MINOR}.${NEXT_PATCH}.dev${BUILD}"
+            fi
             # Manual dispatches are also dev builds -> the edge channel.
             echo "tag=desktop-edge" >> "$GITHUB_OUTPUT"
             echo "name=Desktop (Edge Build)" >> "$GITHUB_OUTPUT"
