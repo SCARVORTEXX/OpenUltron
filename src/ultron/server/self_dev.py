@@ -166,16 +166,17 @@ def _claude(
             wt / "src"
         ),  # tests import this checkout, not the running one
     }
-            (
-                "_API_KEY",
-                "_TOKEN",
-                "_PASSWORD",
-                "_SECRET",
-                "_PRIVATE_KEY",
-                "_ACCESS_KEY",
-            )
-        if k != "ANTHROPIC_AUTH_TOKEN":
-            env.pop(k)  # the agent never sees the user's secrets
+    secret_suffixes = (
+        "_API_KEY",
+        "_TOKEN",
+        "_PASSWORD",
+        "_SECRET",
+        "_PRIVATE_KEY",
+        "_ACCESS_KEY",
+    )
+    for key in tuple(env):
+        if key != "ANTHROPIC_AUTH_TOKEN" and key.upper().endswith(secret_suffixes):
+            env.pop(key, None)  # the agent never sees the user's secrets
     # Fixed argv, no shell: the prompt is one argument, never parsed by a shell.
     proc = subprocess.Popen(  # nosemgrep
         [  # nosemgrep
