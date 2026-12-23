@@ -544,6 +544,7 @@ def _modules() -> tuple[Any, ...]:
     from ultron.server import (
         assistant_tools,
         browser_control,
+        music_tools,
         pc_control,
         self_dev,
         sentinel_mode,
@@ -553,6 +554,7 @@ def _modules() -> tuple[Any, ...]:
         pc_control,
         browser_control,
         assistant_tools,
+        music_tools,
         sentinel_mode,
         self_dev,
     ]
