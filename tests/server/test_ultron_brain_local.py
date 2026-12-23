@@ -353,3 +353,109 @@ def test_chat_fallback_respects_omniroute_cooldown_and_resets(
     }
     assert seen_urls == [f"{b.OMNIROUTE}/v1/chat/completions"]
     assert b._OMNIROUTE_DOWN_UNTIL == 0.0
+
+
+
+def test_local_payload_preserves_tool_history_and_exposes_native_tools(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        b,
+        "_tools",
+        lambda own_browser=True: [
+            {
+                "type": "function",
+                "function": {
+                    "name": "system_status",
+                    "description": "Read system status.",
+                    "parameters": {"type": "object", "properties": {}},
+                },
+            }
+        ],
+    )
+    messages = [
+        {"role": "user", "content": "Check my PC."},
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                        "name": "system_status",
+                        "arguments": "{}",
+                    },
+                }
+            ],
+        },
+        {
+            "role": "tool",
+            "tool_name": "system_status",
+            "content": '{"cpu": 12}',
+        },
+    ]
+    payload = b._local_payload(messages, stream=True, tools=True)
+
+    assert payload["messages"] == messages
+    assert payload["tools"] == [
+        {
+            "name": "system_status",
+            "description": "Read system status.",
+            "parameters": {"type": "object", "properties": {}},
+        }
+    ]
+
+
+def test_local_stream_returns_native_tool_calls(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    tool_call = {
+        "function": {
+            "name": "system_status",
+            "arguments": {},
+        }
+    }
+
+    class _ToolStreamResp:
+        def raise_for_status(self) -> None:
+            return None
+
+        def iter_lines(self):
+            yield json.dumps(
+                {"message": {"content": "", "tool_calls": [tool_call]}, "done": True}
+            )
+
+    @contextlib.contextmanager
+    def fake_stream(
+        method: str,
+        url: str,
+        *,
+        json: dict[str, Any],
+        timeout: Any,
+        headers: dict[str, str] | None = None,
+    ):
+        assert json["tools"][0]["name"] == "system_status"
+        yield _ToolStreamResp()
+
+    monkeypatch.setattr(
+        b,
+        "_tools",
+        lambda own_browser=True: [
+            {
+                "type": "function",
+                "function": {
+                    "name": "system_status",
+                    "description": "Read system status.",
+                    "parameters": {"type": "object", "properties": {}},
+                },
+            }
+        ],
+    )
+    monkeypatch.setattr(b.httpx, "stream", fake_stream)
+    chunks, reply = _exhaust(
+        b._local_stream([{"role": "user", "content": "Check my PC."}], tools=True)
+    )
+
+    assert chunks == []
+    assert reply["tool_calls"] == [tool_call]
