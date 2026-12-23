@@ -108,11 +108,46 @@ class AudioTranscribeTool(BaseTool):
         language = params.get("language")
 
         if provider == "local":
-            return ToolResult(
-                tool_name="audio_transcribe",
-                content="Local transcription provider is not yet implemented.",
-                success=False,
-            )
+            try:
+                from ultron.speech.faster_whisper import FasterWhisperBackend
+
+                model_size = os.environ.get("ULTRON_WHISPER_MODEL", "base")
+                transcription = FasterWhisperBackend(
+                    model_size=model_size,
+                    device=os.environ.get("ULTRON_WHISPER_DEVICE", "auto"),
+                    compute_type=os.environ.get("ULTRON_WHISPER_COMPUTE_TYPE", "int8"),
+                ).transcribe(
+                    path.read_bytes(),
+                    format=suffix.lstrip("."),
+                    language=language,
+                )
+                return ToolResult(
+                    tool_name="audio_transcribe",
+                    content=transcription.text,
+                    success=True,
+                    metadata={
+                        "file_path": str(path.resolve()),
+                        "provider": "local",
+                        "language": transcription.language or language or "",
+                        "duration_ms": int(transcription.duration_seconds * 1000),
+                        "model": model_size,
+                    },
+                )
+            except ImportError:
+                return ToolResult(
+                    tool_name="audio_transcribe",
+                    content=(
+                        "Local transcription needs faster-whisper. "
+                        "Install with: uv sync --extra speech"
+                    ),
+                    success=False,
+                )
+            except Exception as exc:
+                return ToolResult(
+                    tool_name="audio_transcribe",
+                    content=f"Local transcription error: {type(exc).__name__}: {exc}",
+                    success=False,
+                )
 
         if provider != "openai":
             return ToolResult(
