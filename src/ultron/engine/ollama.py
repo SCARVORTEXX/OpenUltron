@@ -78,9 +78,10 @@ def _default_num_ctx() -> int:
     typical consumer GPU.
     """
     try:
-        return int(os.environ.get("ULTRON_NUM_CTX", "16384"))
-    except ValueError:
+        value = int(os.environ.get("ULTRON_NUM_CTX", "16384"))
+    except (TypeError, ValueError):
         return 16384
+    return value if value > 0 else 16384
 
 
 def _ollama_request_options(
@@ -95,7 +96,10 @@ def _ollama_request_options(
         "num_predict": max_tokens,
     }
     if kwargs.get("num_ctx") is not None:
-        options["num_ctx"] = int(kwargs["num_ctx"])
+        num_ctx = int(kwargs["num_ctx"])
+        if num_ctx <= 0:
+            raise ValueError("num_ctx must be a positive integer")
+        options["num_ctx"] = num_ctx
     else:
         options["num_ctx"] = _default_num_ctx()
     if kwargs.get("num_gpu") is not None:
