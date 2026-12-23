@@ -38,6 +38,8 @@ class FishSpeechTTSBackend(TTSBackend):
     ) -> TTSResult:
         if not text.strip():
             raise ValueError("Text must not be empty.")
+        if speed != 1.0:
+            raise ValueError("Fish Speech does not expose a playback-speed setting.")
         audio_format = output_format.lower()
         if audio_format not in _SUPPORTED_FORMATS:
             raise ValueError(
@@ -109,11 +111,15 @@ class FishSpeechTTSBackend(TTSBackend):
             refs = payload
         if not isinstance(refs, list):
             return []
-        return [
-            item if isinstance(item, str) else item.get("id") or item.get("reference_id", "")
-            for item in refs
-            if isinstance(item, str) or isinstance(item, dict)
-        ]
+        voices = []
+        for item in refs:
+            if isinstance(item, str) and item:
+                voices.append(item)
+            elif isinstance(item, dict):
+                voice_id = item.get("id") or item.get("reference_id")
+                if isinstance(voice_id, str) and voice_id:
+                    voices.append(voice_id)
+        return voices
 
     def _headers(self) -> dict[str, str]:
         if self._api_key:
