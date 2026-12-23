@@ -9,37 +9,37 @@ TOOLS = [
     {
         "type": "function",
         "function": {
-        "name": "music_generate",
+            "name": "music_generate",
             "description": (
                 "Generate original music with ACE-Step when the user explicitly asks "
                 "to create music, a song, a track, or a beat."
             ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "prompt": {
-                    "type": "string",
-                    "description": "Music style, mood and instruments.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "prompt": {
+                        "type": "string",
+                        "description": "Music style, mood and instruments.",
+                    },
+                    "lyrics": {
+                        "type": "string",
+                        "description": "Optional user-provided original lyrics.",
+                    },
+                    "duration": {
+                        "type": "number",
+                        "description": "Duration in seconds, 10-600; default 30.",
+                    },
+                    "bpm": {
+                        "type": "integer",
+                        "description": "Optional tempo, 30-300 BPM.",
+                    },
+                    "audio_format": {
+                        "type": "string",
+                        "enum": ["mp3", "wav", "flac", "opus", "aac"],
+                    },
                 },
-                "lyrics": {
-                    "type": "string",
-                    "description": "Optional user-provided original lyrics.",
-                },
-                "duration": {
-                    "type": "number",
-                    "description": "Duration in seconds, 10-600; default 30.",
-                },
-                "bpm": {
-                    "type": "integer",
-                    "description": "Optional tempo, 30-300 BPM.",
-                },
-                "audio_format": {
-                    "type": "string",
-                    "enum": ["mp3", "wav", "flac", "opus", "aac"],
-                },
+                "required": ["prompt"],
             },
-            "required": ["prompt"],
-        },
         },
     }
 ]
