@@ -618,6 +618,12 @@ def _ollama_tool_calls(calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return normalized
 
 
+def _positive_int_env(name: str, default: int) -> int:
+    """Read a positive integer setting, falling back when malformed or <= 0."""
+    value = _int_env(name, default)
+    return value if value > 0 else default
+
+
 def _local_payload(
     messages: list[dict[str, Any]],
     *,
@@ -656,9 +662,9 @@ def _local_payload(
         # native /api/chat also honors num_ctx and num_predict.
         "think": False,
         "options": {
-            "num_ctx": _int_env("ULTRON_NUM_CTX", 8192),
+            "num_ctx": _positive_int_env("ULTRON_NUM_CTX", 8192),
             # Cap at 300 tokens to bound CPU decode latency on small local models.
-            "num_predict": _int_env("ULTRON_LOCAL_MAX_TOKENS", 300),
+            "num_predict": _positive_int_env("ULTRON_LOCAL_MAX_TOKENS", 300),
         },
     }
     if tools:
