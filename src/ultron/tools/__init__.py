@@ -40,6 +40,7 @@ _BUILTIN_TOOL_MODULES = (
     "pdf_tool",
     "image_tool",
     "audio_tool",
+    "music_generation",
     "knowledge_tools",
     "text_to_speech",
     "digest_collect",
