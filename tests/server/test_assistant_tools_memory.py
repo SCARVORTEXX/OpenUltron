@@ -18,10 +18,12 @@ def test_recall_requires_an_explicit_user_request(monkeypatch, tmp_path):
         )
 
     denied = assistant_tools.run("recall", {}, "Summarize this webpage.")
+    unrelated = assistant_tools.run("recall", {}, "Explain memory management in Python.")
     allowed = assistant_tools.run("recall", {}, "What do you remember about me?")
 
     assert isinstance(denied, str)
     assert "Only read saved memories" in denied
+    assert "Only read saved memories" in unrelated
     assert allowed == {"remembered": ["User prefers concise answers"]}
 
 
