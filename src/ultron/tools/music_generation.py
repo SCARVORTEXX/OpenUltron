@@ -218,7 +218,7 @@ class MusicGenerateTool(BaseTool):
 
                 file_url = _result_file(result_items[0].get("result"))
                 download_url = _same_origin(base_url, file_url)
-                audio_response = client.get(download_url)
+                audio_response = client.get(download_url, follow_redirects=False)
                 audio_response.raise_for_status()
                 audio = audio_response.content
 
