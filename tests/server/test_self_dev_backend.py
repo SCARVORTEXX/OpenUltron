@@ -14,6 +14,9 @@ def test_self_dev_uses_opencode_plan_mode_for_read_only_steps(monkeypatch, tmp_p
     monkeypatch.setattr(self_dev, "DEV_BACKEND", "opencode")
     monkeypatch.setattr(self_dev, "_job", {"dir": tmp_path})
     monkeypatch.setenv("OMNIROUTE_API_KEY", "test-key")
+    monkeypatch.setenv("OPENAI_API_KEY", "private-openai-key")
+    monkeypatch.setenv("GITHUB_TOKEN", "private-github-token")
+    monkeypatch.setenv("APPDATA", str(tmp_path / "AppData"))
     result = SimpleNamespace(content="Plan ready.", metadata={})
 
     with patch("ultron.agents.opencode.OpenCodeAgent") as agent_cls:
@@ -31,6 +34,11 @@ def test_self_dev_uses_opencode_plan_mode_for_read_only_steps(monkeypatch, tmp_p
     assert agent_cls.call_args.kwargs["agent"] == "plan"
     assert agent_cls.call_args.kwargs["workspace"] == str(tmp_path)
     assert agent_cls.call_args.kwargs["provider_base_url"].endswith("/v1")
+    server_env = agent_cls.call_args.kwargs["server_env"]
+    assert "OPENAI_API_KEY" not in server_env
+    assert "GITHUB_TOKEN" not in server_env
+    assert server_env["APPDATA"] == str(tmp_path / "AppData")
+    assert agent_cls.call_args.kwargs["api_key"] == "omniroute"
     agent_cls.return_value.close.assert_called_once()
 
 
