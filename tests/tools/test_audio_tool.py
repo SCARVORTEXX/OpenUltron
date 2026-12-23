@@ -66,13 +66,55 @@ class TestAudioTranscribeTool:
         assert result.success is False
         assert "File too large" in result.content
 
-    def test_local_provider_not_implemented(self, tmp_path):
+    def test_local_provider_transcribes_with_faster_whisper(self, tmp_path):
         f = tmp_path / "audio.wav"
-        f.write_bytes(b"\x00" * 100)
-        tool = AudioTranscribeTool()
-        result = tool.execute(file_path=str(f), provider="local")
+        f.write_bytes(bytes(100))
+
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock, patch
+
+        backend = MagicMock()
+        backend.transcribe.return_value = SimpleNamespace(
+            text="Local transcription.",
+            language="en",
+            duration_seconds=2.5,
+        )
+        with patch(
+            "ultron.speech.faster_whisper.FasterWhisperBackend",
+            return_value=backend,
+        ) as backend_cls:
+            result = AudioTranscribeTool().execute(
+                file_path=str(f), provider="local", language="en"
+            )
+
+        assert result.success is True
+        assert result.content == "Local transcription."
+        assert result.metadata["provider"] == "local"
+        assert result.metadata["duration_ms"] == 2500
+        backend_cls.assert_called_once_with(
+            model_size="base", device="auto", compute_type="int8"
+        )
+        backend.transcribe.assert_called_once_with(
+            f.read_bytes(), format="wav", language="en"
+        )
+
+    def test_local_provider_reports_missing_dependency(self, tmp_path, monkeypatch):
+        f = tmp_path / "audio.wav"
+        f.write_bytes(bytes(100))
+
+        import builtins
+
+        original_import = builtins.__import__
+
+        def mock_import(name, *args, **kwargs):
+            if name == "ultron.speech.faster_whisper":
+                raise ImportError("missing local STT")
+            return original_import(name, *args, **kwargs)
+
+        monkeypatch.setattr(builtins, "__import__", mock_import)
+        result = AudioTranscribeTool().execute(file_path=str(f), provider="local")
         assert result.success is False
-        assert "not yet implemented" in result.content
+        assert "uv sync --extra speech" in result.content
 
     def test_unsupported_provider(self, tmp_path):
         f = tmp_path / "audio.mp3"
