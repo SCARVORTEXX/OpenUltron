@@ -528,12 +528,8 @@ def test_explicit_server_env_does_not_inherit_parent_secrets(monkeypatch, tmp_pa
         def post(self, path):
             return None
 
-    monkeypatch.setattr(
-        "ultron.agents.opencode.is_opencode_available", lambda: True
-    )
-    monkeypatch.setattr(
-        "ultron.agents.opencode.subprocess.Popen", _FakeProc
-    )
+    monkeypatch.setattr("ultron.agents.opencode.is_opencode_available", lambda: True)
+    monkeypatch.setattr("ultron.agents.opencode.subprocess.Popen", _FakeProc)
     agent = OpenCodeAgent(
         SimpleNamespace(_host="http://localhost:11434"),
         "qwen3:8b",
