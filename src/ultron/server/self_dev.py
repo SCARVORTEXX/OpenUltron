@@ -330,11 +330,11 @@ def _review(wt: Path) -> str:
     _git("add", "-N", ".", cwd=wt)  # new files show up in the diff
     diff = _git("diff", cwd=wt)[:30000]
     return _agent_run(
-        f"Review this change to Ultron. The request was: {_job['request']}\\n\\n"
+        f"Review this change to Ultron. The request was: {_job['request']}\n\n"
         "Check it for bugs, security problems (AGENTS.md) and over-engineering "
         "(ponytail-review). Read the code around it if you need to. Reply with "
         "APPROVE on the first line if it is ready, otherwise CHANGES on the first "
-        f"line, then at most 5 numbered fixes.\\n\\n{diff}",
+        f"line, then at most 5 numbered fixes.\n\n{diff}",
         REVIEWER,
         tools="Read,Grep,Glob",
         allowed="Read,Grep,Glob",
