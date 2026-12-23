@@ -1,0 +1,79 @@
+name: Windows Installer (Unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows-installer.yml'
+      - 'frontend/**'
+      - 'rust/**'
+      - 'pyproject.toml'
+      - 'uv.lock'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install pinned npm
+        run: npm install --global npm@11.19.0
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Download Windows x64 Ollama sidecar
+        shell: bash
+        run: |
+          cd frontend/src-tauri/scripts
+          chmod +x download-ollama.sh
+          ./download-ollama.sh x86_64-pc-windows-msvc
+
+      - name: Configure unsigned Windows bundle
+        shell: bash
+        run: |
+          node <<'NODE'
+          const { writeFileSync } = require('node:fs');
+          writeFileSync(
+            'frontend/src-tauri/tauri.windows-ci.conf.json',
+            JSON.stringify({
+              bundle: {
+                targets: ['nsis'],
+                createUpdaterArtifacts: false,
+                externalBin: ['binaries/ollama'],
+              },
+            }, null, 2),
+          );
+          NODE
+
+      - name: Build unsigned Windows installer
+        working-directory: frontend
+        run: npx tauri build --bundles nsis --config src-tauri/tauri.windows-ci.conf.json
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: ULTRON-Windows-x64-Installer
+          path: frontend/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 14
