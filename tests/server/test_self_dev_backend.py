@@ -90,9 +90,9 @@ def test_self_dev_review_uses_configured_backend_in_read_only_mode(
         result = self_dev._review(tmp_path)
 
     assert result == "APPROVE"
-    args = agent_run.call_args.args
-    assert args[1] == self_dev.REVIEWER
-    assert args[2] == "Read,Grep,Glob"
-    assert args[3] == "Read,Grep,Glob"
-    assert args[4] == 900
-    assert "Review this change to Ultron" in args[0]
+    args = agent_run.call_args
+    assert args.args[1] == self_dev.REVIEWER
+    assert args.kwargs["tools"] == "Read,Grep,Glob"
+    assert args.kwargs["allowed"] == "Read,Grep,Glob"
+    assert args.kwargs["timeout"] == 900
+    assert "Review this change to Ultron" in args.args[0]
