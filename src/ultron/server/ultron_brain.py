@@ -630,7 +630,7 @@ def _local_payload(
             for key in ("role", "content", "tool_name")
             if key in message
         }
-        if message.get("tool_calls"):
+        if tools and message.get("tool_calls"):
             item["tool_calls"] = [
                 {
                     "function": {
@@ -689,11 +689,11 @@ def _local(
     r.raise_for_status()
     _BRAIN.update(model=LOCAL_MODEL, ms=int((time.time() - t) * 1000))
     message = r.json().get("message") or {}
-    return {
-        "role": "assistant",
-        "content": message.get("content") or "",
-        "tool_calls": _ollama_tool_calls(message.get("tool_calls") or []) or None,
-    }
+    result = {"role": "assistant", "content": message.get("content") or ""}
+    calls = _ollama_tool_calls(message.get("tool_calls") or [])
+    if calls:
+        result["tool_calls"] = calls
+    return result
 
 
 def _local_stream(
@@ -733,7 +733,10 @@ def _local_stream(
                 break
     if not marked:
         _BRAIN.update(model=LOCAL_MODEL, ms=int((time.time() - t) * 1000))
-    return {"role": "assistant", "content": content, "tool_calls": tool_calls or None}
+    result = {"role": "assistant", "content": content}
+    if tool_calls:
+        result["tool_calls"] = tool_calls
+    return result
 
 
 def _chat(messages: list[dict[str, Any]], tools: bool) -> dict[str, Any]:
