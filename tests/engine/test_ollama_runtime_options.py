@@ -24,3 +24,26 @@ def test_default_num_ctx_when_omitted(monkeypatch) -> None:  # noqa: ANN001
     )
     assert opts["num_ctx"] == 24576
     assert "num_gpu" not in opts
+
+
+def test_invalid_default_num_ctx_uses_safe_default(monkeypatch) -> None:  # noqa: ANN001
+    for value in ("invalid", "0", "-1"):
+        monkeypatch.setenv("ULTRON_NUM_CTX", value)
+        opts = _ollama_request_options(
+            temperature=0.7,
+            max_tokens=1024,
+            kwargs={},
+        )
+        assert opts["num_ctx"] == 16384
+
+
+def test_non_positive_explicit_num_ctx_is_rejected() -> None:
+    import pytest
+
+    for value in (0, -1):
+        with pytest.raises(ValueError, match="num_ctx must be a positive integer"):
+            _ollama_request_options(
+                temperature=0.7,
+                max_tokens=1024,
+                kwargs={"num_ctx": value},
+            )
