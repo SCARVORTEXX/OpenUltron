@@ -589,13 +589,24 @@ _STARTED = time.time()
 _OMNIROUTE_DOWN_UNTIL = 0.0
 
 
-def _local_payload(messages: list[dict[str, Any]], *, stream: bool) -> dict[str, Any]:
-    return {
+def _local_payload(
+    messages: list[dict[str, Any]],
+    *,
+    stream: bool,
+    tools: bool = False,
+    own_browser: bool = True,
+) -> dict[str, Any]:
+    """Build an Ollama chat request, retaining tool history when tools are enabled."""
+    payload: dict[str, Any] = {
         "model": LOCAL_MODEL,
         "messages": [
-            {"role": m["role"], "content": m.get("content") or ""}
+            {
+                key: m[key]
+                for key in ("role", "content", "tool_calls", "tool_name")
+                if key in m
+            }
             for m in messages
-            if m.get("role") != "tool"
+            if tools or m.get("role") != "tool"
         ],
         "stream": stream,
         # Qwen3.5 spends 20-30s thinking silently on CPU unless think=False;
@@ -603,11 +614,17 @@ def _local_payload(messages: list[dict[str, Any]], *, stream: bool) -> dict[str,
         "think": False,
         "options": {
             "num_ctx": _int_env("ULTRON_NUM_CTX", 8192),
-            # Cap at 300 tokens (down from cloud max_tokens=700) to bound CPU
-            # decode latency on qwen3.5:2b; ULTRON_LOCAL_MAX_TOKENS overrides.
+            # Cap at 300 tokens to bound CPU decode latency on small local models.
             "num_predict": _int_env("ULTRON_LOCAL_MAX_TOKENS", 300),
         },
     }
+    if tools:
+        # Ollama's native API expects function definitions, not the OpenAI
+        # {type:function,function:{...}} wrapper.
+        payload["tools"] = [
+            tool["function"] for tool in _tools(own_browser)
+        ]
+    return payload
 
 
 def _skip_dead_omniroute(url: str, headers: dict[str, str]) -> bool:
@@ -618,27 +635,40 @@ def _skip_dead_omniroute(url: str, headers: dict[str, str]) -> bool:
     )
 
 
-def _local(messages: list[dict[str, Any]]) -> dict[str, Any]:
+def _local(
+    messages: list[dict[str, Any]], *, tools: bool = False, own_browser: bool = True
+) -> dict[str, Any]:
     t = time.time()
     r = httpx.post(
         f"{LOCAL_URL}/api/chat",
-        json=_local_payload(messages, stream=False),
+        json=_local_payload(
+            messages, stream=False, tools=tools, own_browser=own_browser
+        ),
         timeout=httpx.Timeout(120, connect=2.0),
     )
     r.raise_for_status()
     _BRAIN.update(model=LOCAL_MODEL, ms=int((time.time() - t) * 1000))
-    content = (r.json().get("message") or {}).get("content") or ""
-    return {"role": "assistant", "content": content}
+    message = r.json().get("message") or {}
+    return {
+        "role": "assistant",
+        "content": message.get("content") or "",
+        "tool_calls": message.get("tool_calls") or None,
+    }
 
 
-def _local_stream(messages: list[dict[str, Any]]):
-    """Stream tokens from Ollama's native /api/chat so speech starts fast."""
+def _local_stream(
+    messages: list[dict[str, Any]], *, tools: bool = False, own_browser: bool = True
+):
+    """Stream Ollama text while preserving any native tool calls for the agent loop."""
     content, t = "", time.time()
     marked = False
+    tool_calls: list[dict[str, Any]] = []
     with httpx.stream(
         "POST",
         f"{LOCAL_URL}/api/chat",
-        json=_local_payload(messages, stream=True),
+        json=_local_payload(
+            messages, stream=True, tools=tools, own_browser=own_browser
+        ),
         timeout=httpx.Timeout(120, connect=2.0, read=60),
     ) as r:
         r.raise_for_status()
@@ -649,7 +679,10 @@ def _local_stream(messages: list[dict[str, Any]]):
                 chunk = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            delta = (chunk.get("message") or {}).get("content") or ""
+            message = chunk.get("message") or {}
+            delta = message.get("content") or ""
+            if message.get("tool_calls"):
+                tool_calls.extend(message["tool_calls"])
             if delta:
                 if not marked:
                     _BRAIN.update(model=LOCAL_MODEL, ms=int((time.time() - t) * 1000))
@@ -660,7 +693,7 @@ def _local_stream(messages: list[dict[str, Any]]):
                 break
     if not marked:
         _BRAIN.update(model=LOCAL_MODEL, ms=int((time.time() - t) * 1000))
-    return {"role": "assistant", "content": content}
+    return {"role": "assistant", "content": content, "tool_calls": tool_calls or None}
 
 
 def _chat(messages: list[dict[str, Any]], tools: bool) -> dict[str, Any]:
@@ -668,7 +701,7 @@ def _chat(messages: list[dict[str, Any]], tools: bool) -> dict[str, Any]:
     global _OMNIROUTE_DOWN_UNTIL
     url, headers, model = _endpoint(CLOUD_MODEL)
     if _skip_dead_omniroute(url, headers):
-        return _local(messages)
+        return _local(messages, tools=tools)
     body: dict[str, Any] = {"model": model, "messages": messages, "max_tokens": 700}
     if not headers:  # OmniRoute; providers differ on reasoning_effort, so only there
         body["reasoning_effort"] = "none"
@@ -693,7 +726,7 @@ def _chat(messages: list[dict[str, Any]], tools: bool) -> dict[str, Any]:
         ):
             _OMNIROUTE_DOWN_UNTIL = time.monotonic() + 30.0
         logger.warning(
-            "Cloud brain failed (%s); using local %s without tools", exc, LOCAL_MODEL
+            "Cloud brain failed (%s); using local %s with native tool support", exc, LOCAL_MODEL
         )
         return _local(messages)
 
@@ -709,7 +742,7 @@ def _chat_stream(  # -> Generator[str, None, dict]
     global _OMNIROUTE_DOWN_UNTIL
     url, headers, model_id = _endpoint(model)
     if _skip_dead_omniroute(url, headers):
-        return (yield from _local_stream(messages))
+        return (yield from _local_stream(messages, tools=True, own_browser=own_browser))
     body = {
         "model": model_id,
         "messages": messages,
@@ -791,7 +824,7 @@ def _chat_stream(  # -> Generator[str, None, dict]
             exc,
             LOCAL_MODEL,
         )
-        return (yield from _local_stream(messages))
+        return (yield from _local_stream(messages, tools=True, own_browser=own_browser))
     return {
         "role": "assistant",
         "content": content,
