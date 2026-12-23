@@ -88,6 +88,7 @@ TOOLS = [
 ]
 NAMES = {"self_dev"}
 REVIEWER = os.environ.get("ULTRON_DEV_REVIEWER", PLANNER)
+DEV_BACKEND = os.environ.get("ULTRON_DEV_BACKEND", "opencode").strip().lower()
 SKILLS = Path.home() / ".claude" / "skills"  # the user's ponytail / Karpathy skills
 
 
@@ -201,6 +202,53 @@ def _claude(
     return out.strip()
 
 
+def _agent_run(
+    prompt: str, model: str, tools: str, allowed: str, timeout: int, rules: str
+) -> str:
+    """Run the configured coding agent inside the isolated self-dev worktree."""
+    if DEV_BACKEND == "claude_code":
+        return _agent_run(prompt, model, tools, allowed, timeout, rules)
+    if DEV_BACKEND != "opencode":
+        raise RuntimeError(
+            "ULTRON_DEV_BACKEND must be either opencode or claude_code."
+        )
+
+    from types import SimpleNamespace
+
+    from ultron.agents.opencode import OpenCodeAgent
+
+    base_url = OMNIROUTE.rstrip("/")
+    if not base_url.endswith("/v1"):
+        base_url += "/v1"
+    api_key = os.environ.get("OMNIROUTE_API_KEY", "").strip()
+    if not api_key:
+        try:
+            from ultron.server.cloud_router import _load_keys
+
+            api_key = _load_keys().get("OMNIROUTE_API_KEY", "")
+        except Exception:
+            api_key = ""
+    engine = SimpleNamespace(engine_id="openai-compatible", _host=OMNIROUTE)
+    agent = OpenCodeAgent(
+        engine,
+        model,
+        workspace=str(_job["dir"]),
+        agent="build" if "Edit" in tools else "plan",
+        provider_id="ultron",
+        provider_base_url=base_url,
+        model_id=model,
+        api_key=api_key,
+        timeout=timeout,
+    )
+    try:
+        result = agent.run(prompt)
+        if result.metadata.get("error"):
+            raise RuntimeError(result.content)
+        return result.content
+    finally:
+        agent.close()
+
+
 def _checks(wt: Path) -> tuple[bool, list[str]]:
     """Ultron's own gate: it never takes the agent's word that the change is fine."""
     changed = [
@@ -240,7 +288,7 @@ def _checks(wt: Path) -> tuple[bool, list[str]]:
 
 
 def _plan() -> None:
-    _job["plan"] = _claude(
+    _job["plan"] = _agent_run(
         "Plan this change to Ultron (this repository), do not edit anything: "
         f"{_job['request']}\n\nRead the relevant code first. Reply with at most 6 "
         "short plain-English steps naming the files, then one line with the main risk. "
@@ -281,7 +329,7 @@ def _build() -> None:
     task = f"Implement this change: {_job['request']}\n\nAgreed plan:\n{_job['plan']}"
     for round_ in range(2):  # code, review, one round of fixes, review again
         _job["state"] = "coding"
-        _job["agent"] = _claude(
+        _job["agent"] = _agent_run(
             f"{task}\n\nAdd or update one small test as tests/test_<name>.py. Run "
             f"it with: {py_exe} -m pytest -q -p no:cacheprovider <test file> "
             "(PYTHONPATH already points here; never edit sys.path). Run only that "
