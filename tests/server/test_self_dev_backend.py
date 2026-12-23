@@ -22,7 +22,7 @@ def test_self_dev_uses_opencode_plan_mode_for_read_only_steps(monkeypatch, tmp_p
     with patch("ultron.agents.opencode.OpenCodeAgent") as agent_cls:
         agent_cls.return_value.run.return_value = result
         actual = self_dev._agent_run(
-        "Plan this change\n\nProject instructions (follow these):\nProject rules"
+            "Plan this change",
             "qwen-coder",
             "Read,Grep,Glob",
             "Read,Grep,Glob",
@@ -40,7 +40,7 @@ def test_self_dev_uses_opencode_plan_mode_for_read_only_steps(monkeypatch, tmp_p
     assert server_env["APPDATA"] == str(tmp_path / "AppData")
     assert agent_cls.call_args.kwargs["api_key"] == "omniroute"
     agent_cls.return_value.run.assert_called_once_with(
-        "Plan this change\\n\\nProject instructions (follow these):\\nProject rules"
+        "Plan this change\n\nProject instructions (follow these):\nProject rules"
     )
     agent_cls.return_value.close.assert_called_once()
 
