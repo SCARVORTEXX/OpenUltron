@@ -8,11 +8,22 @@ For each platform below, start from a fresh user account / VM snapshot. Run the 
 
 | Platform | One-liner | Verify |
 |---|---|---|
+| Windows 10/11 fresh user account | `irm https://divineiroinics.github.io/OpenUltron/install.ps1 \| iex` | Windows checks below |
 | macOS Intel laptop | `curl -fsSL <url> \| bash` | (1)–(8) below |
 | macOS ARM laptop | same | (1)–(8) |
 | Ubuntu 22.04 fresh VM | same | (1)–(8) |
 | Fedora 40 fresh VM | same | (1)–(8) |
 | WSL2 Ubuntu on Windows | same | (1)–(8) |
+
+### Native Windows verification
+
+1. Install from a standard (non-admin) account using the PowerShell command above.
+2. Confirm the installer completes and `Start Ultron.cmd` opens the desktop app.
+3. Verify the tray/orb starts, the microphone can be selected, and the wake word responds only when enabled.
+4. Complete one spoken request and one typed request using a configured provider.
+5. Verify the local Ollama fallback after disconnecting the cloud provider (if Ollama and a model are installed).
+6. Verify Pilot can open Calculator and perform a harmless calculation; confirm Escape/mouse movement stops it.
+7. Uninstall using the documented Windows uninstall steps and confirm the app/service is removed.
 
 ### Verification steps
 
