@@ -507,7 +507,7 @@ def test_explicit_server_env_does_not_inherit_parent_secrets(monkeypatch, tmp_pa
     class _FakeProc:
         def __init__(self, *args, **kwargs):
             captured.update(kwargs)
-            self.stdout = io.StringIO("listening on http://127.0.0.1:7654\\n")
+            self.stdout = io.StringIO("listening on http://127.0.0.1:7654\n")
 
         def poll(self):
             return None
