@@ -361,7 +361,6 @@ def test_chat_fallback_respects_omniroute_cooldown_and_resets(
     assert b._OMNIROUTE_DOWN_UNTIL == 0.0
 
 
-
 def test_local_payload_preserves_tool_history_and_exposes_native_tools(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
