@@ -36,6 +36,33 @@ For each platform below, start from a fresh user account / VM snapshot. Run the 
 7. **Re-run `curl … | bash`** on the same machine. It completes ≤ 30 s, says `[ok] step already done` for every step.
 8. **`ultron-uninstall`** removes `~/.openjarvis/` and `~/.local/bin/ultron*`. Verify with `ls`.
 
+## Desktop installer build and release
+
+The desktop workflow is separate from the Python/Rust CI. It is not run by an ordinary push to `main`.
+
+1. Open [Desktop Build & Release](https://github.com/divineiroinics/OpenUltron/actions/workflows/desktop.yml).
+2. Select **Run workflow** on the intended branch. Leave the optional version override blank for an automatically derived edge version.
+3. Confirm the run's `preflight` job passes before it proceeds to cleanup or platform builds.
+4. Download and inspect the Windows x64 and ARM64 installer artifacts from the completed run. Do not announce a public release until the Windows installer has been installed and smoke-tested on a clean Windows machine.
+5. Stable releases use a `desktop-vX.Y.Z` tag and require all Apple signing/notarization credentials as well as the Tauri updater signing credentials.
+
+Required repository Actions secrets for edge desktop builds:
+- `TAURI_SIGNING_PRIVATE_KEY`
+- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
+- `VITE_SUPABASE_ANON_KEY`
+
+Stable `desktop-v*` releases additionally require:
+- `APPLE_CERTIFICATE`
+- `APPLE_CERTIFICATE_PASSWORD`
+- `APPLE_SIGNING_IDENTITY`
+- `APPLE_ID`
+- `APPLE_PASSWORD`
+- `APPLE_TEAM_ID`
+
+The workflow checks for required secrets before deleting old rolling-edge assets. GitHub does not expose secret values through the repository API, so their presence must be confirmed in repository Settings → Secrets and variables → Actions.
+
+**Updater status:** the Tauri updater is intentionally disabled in `frontend/src-tauri/tauri.conf.json`. A signed `latest.json` produced by the release workflow does not mean the installed app currently checks for or installs updates. Keep this disabled until the embedded public key is verified against the configured private signing key and the end-to-end update flow is tested on Windows.
+
 ## Cloud quick-path verification
 
 On any one platform:
