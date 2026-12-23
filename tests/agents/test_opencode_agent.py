@@ -7,6 +7,7 @@ message shape captured from a live `opencode serve` session.
 
 from __future__ import annotations
 
+import io
 from types import SimpleNamespace
 from typing import Any
 
@@ -498,3 +499,54 @@ class TestV2AndAutoDetection:
         delete_calls = [call for call in client.calls if call[0] == "DELETE"]
         assert len(delete_calls) == 1
         assert delete_calls[0][1] == "/api/session/ses_v2"
+
+
+def test_explicit_server_env_does_not_inherit_parent_secrets(monkeypatch, tmp_path):
+    captured = {}
+
+    class _FakeProc:
+        def __init__(self, *args, **kwargs):
+            captured.update(kwargs)
+            self.stdout = io.StringIO("listening on http://127.0.0.1:7654\\n")
+
+        def poll(self):
+            return None
+
+        def terminate(self):
+            return None
+
+        def wait(self, timeout=None):
+            return 0
+
+    class _DisposeClient:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def post(self, path):
+            return None
+
+    monkeypatch.setattr(
+        "ultron.agents.opencode.is_opencode_available", lambda: True
+    )
+    monkeypatch.setattr(
+        "ultron.agents.opencode.subprocess.Popen", _FakeProc
+    )
+    agent = OpenCodeAgent(
+        SimpleNamespace(_host="http://localhost:11434"),
+        "qwen3:8b",
+        workspace=str(tmp_path),
+        server_env={"PATH": "safe-path", "SAFE_SETTING": "kept"},
+    )
+    monkeypatch.setattr(agent, "_client", lambda: _DisposeClient())
+
+    assert agent._ensure_server() == "http://127.0.0.1:7654"
+    env = captured["env"]
+    assert env["PATH"] == "safe-path"
+    assert env["SAFE_SETTING"] == "kept"
+    assert "OPENAI_API_KEY" not in env
+    assert "HOME" not in env
+    agent.close()
+
