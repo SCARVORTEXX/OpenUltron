@@ -589,17 +589,22 @@ _STARTED = time.time()
 _OMNIROUTE_DOWN_UNTIL = 0.0
 
 
+def _tool_arguments(value: Any) -> dict[str, Any]:
+    """Parse tool arguments defensively; tools must always receive an object."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError:
+            return {}
+    return value if isinstance(value, dict) else {}
+
+
 def _ollama_tool_calls(calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Normalize Ollama's native tool-call objects to the agent's OpenAI-style shape."""
     normalized = []
     for index, call in enumerate(calls):
         fn = call.get("function") or {}
-        arguments = fn.get("arguments") or {}
-        if isinstance(arguments, str):
-            try:
-                arguments = json.loads(arguments)
-            except json.JSONDecodeError:
-                arguments = {}
+        arguments = _tool_arguments(fn.get("arguments") or {})
         normalized.append(
             {
                 "id": call.get("id") or f"ollama-call-{index}",
@@ -635,10 +640,8 @@ def _local_payload(
                 {
                     "function": {
                         "name": call.get("function", {}).get("name", ""),
-                        "arguments": (
-                            json.loads(call["function"]["arguments"])
-                            if isinstance(call.get("function", {}).get("arguments"), str)
-                            else call.get("function", {}).get("arguments", {})
+                        "arguments": _tool_arguments(
+                            call.get("function", {}).get("arguments", {})
                         ),
                     }
                 }
