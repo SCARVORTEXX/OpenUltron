@@ -185,6 +185,7 @@ class OpenCodeAgent(BaseAgent):
         server_password: str = "",
         timeout: int = 600,
         opencode_bin: str = "",
+        server_env: Optional[dict[str, str]] = None,
         capability_policy: Optional[Any] = None,
         rate_limiter: Optional[Any] = None,
         agent_id: Optional[str] = None,
@@ -228,6 +229,7 @@ class OpenCodeAgent(BaseAgent):
         )
         self._timeout = timeout
         self._opencode_bin = opencode_bin or shutil.which("opencode") or "opencode"
+        self._server_env = dict(server_env) if server_env is not None else None
         self._proc: Optional[subprocess.Popen] = None
         self._base: str = ""
         self._config_dir: Optional[str] = None
@@ -288,7 +290,7 @@ class OpenCodeAgent(BaseAgent):
         self._config_dir = tempfile.mkdtemp(prefix="openjarvis-opencode-")
         config_path = Path(self._config_dir) / "opencode.json"
         config_path.write_text(json.dumps(self._build_config(), indent=2), "utf-8")
-        env = dict(os.environ)
+        env = dict(self._server_env if self._server_env is not None else os.environ)
         env["OPENCODE_CONFIG"] = str(config_path)
         # V1 uses the legacy name; V2 prefers OPENCODE_PASSWORD. Set both so an
         # inherited value cannot override an explicitly supplied password.
