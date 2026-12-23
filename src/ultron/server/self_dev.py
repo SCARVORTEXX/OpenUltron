@@ -7,8 +7,10 @@ copy), following AGENTS.md. Ultron runs its own checks (protected files, ruff, t
 tests it touched), commits on that branch and tells you what happened. Phase 0
 never pushes or merges.
 
-The agent is Claude Code run headless against OmniRoute (Anthropic-format endpoint),
-in its own config folder, so it never sees the user's Claude login or settings.
+OpenCode is the default coding agent, run against Ultron's OpenAI-compatible
+OmniRoute endpoint inside the isolated worktree. Set ULTRON_DEV_BACKEND=claude_code
+to use the Claude Code SDK adapter instead. Neither agent receives the user's
+personal Claude login or unrelated API credentials.
 ponytail: one job at a time; a queue when anyone needs two.
 """
 
