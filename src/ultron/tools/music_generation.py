@@ -150,9 +150,11 @@ class MusicGenerateTool(BaseTool):
             if audio_format not in {"mp3", "wav", "flac", "opus", "aac"}:
                 raise ValueError("unsupported audio format")
 
-            base_url = os.environ.get(
-                "ACE_STEP_BASE_URL", "http://127.0.0.1:8001"
-            ).strip().rstrip("/")
+            base_url = (
+                os.environ.get("ACE_STEP_BASE_URL", "http://127.0.0.1:8001")
+                .strip()
+                .rstrip("/")
+            )
             parsed_base = urlsplit(base_url)
             if (
                 parsed_base.scheme not in {"http", "https"}
