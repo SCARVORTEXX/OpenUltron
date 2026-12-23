@@ -648,7 +648,9 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
     if name == "recall":
         if not _asked(
             said,
-            r"\b(memory|memories|remembered|recall|what do you remember|what did i ask you to remember)\b",
+            r"\brecall\b|\bwhat (?:do|did|have) you remember\b|"
+            r"\bwhat (?:did|have) i ask(?:ed)? you to remember\b|"
+            r"\b(?:show|list|read|review)\b.{0,40}\b(?:my )?(?:memory|memories|remembered facts)\b",
         ):
             return "Only read saved memories when the user asks to recall or review them."
         return {"remembered": memory_facts(200)}
