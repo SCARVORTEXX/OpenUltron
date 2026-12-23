@@ -171,11 +171,57 @@ jobs:
         working-directory: frontend/src-tauri
         run: cargo test
 
+  preflight:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check required desktop signing and build secrets
+        env:
+          TAURI_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=""
+          for name in TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD VITE_SUPABASE_ANON_KEY; do
+            case "$name" in
+              TAURI_SIGNING_PRIVATE_KEY) value="$TAURI_KEY" ;;
+              TAURI_SIGNING_PRIVATE_KEY_PASSWORD) value="$TAURI_KEY_PASSWORD" ;;
+              VITE_SUPABASE_ANON_KEY) value="$SUPABASE_ANON_KEY" ;;
+            esac
+            if [ -z "$value" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Desktop build cannot start; configure required repository secrets:$missing"
+            exit 1
+          fi
+          if [[ "${{ github.ref }}" == refs/tags/desktop-v* ]]; then
+            apple_missing=""
+            [ -z "$APPLE_CERTIFICATE" ] && apple_missing="$apple_missing APPLE_CERTIFICATE"
+            [ -z "$APPLE_CERTIFICATE_PASSWORD" ] && apple_missing="$apple_missing APPLE_CERTIFICATE_PASSWORD"
+            [ -z "$APPLE_SIGNING_IDENTITY" ] && apple_missing="$apple_missing APPLE_SIGNING_IDENTITY"
+            [ -z "$APPLE_ID" ] && apple_missing="$apple_missing APPLE_ID"
+            [ -z "$APPLE_PASSWORD" ] && apple_missing="$apple_missing APPLE_PASSWORD"
+            [ -z "$APPLE_TEAM_ID" ] && apple_missing="$apple_missing APPLE_TEAM_ID"
+            if [ -n "$apple_missing" ]; then
+              echo "::error::Stable desktop release requires Apple signing and notarization secrets:$apple_missing"
+              exit 1
+            fi
+          fi
+          echo "Required desktop build secrets are present."
+
   # Remove stale artifacts from the desktop-edge rolling pre-release so that
   # only the current build's files are available for download. (The stable
   # `desktop-latest` channel the installed app polls is never cleaned here.)
   clean-release:
-    needs: [validate]
+    needs: [validate, preflight]
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     outputs:
