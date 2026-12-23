@@ -207,7 +207,7 @@ def _agent_run(
 ) -> str:
     """Run the configured coding agent inside the isolated self-dev worktree."""
     if DEV_BACKEND == "claude_code":
-        return _agent_run(prompt, model, tools, allowed, timeout, rules)
+        return _claude(prompt, model, tools, allowed, timeout, rules)
     if DEV_BACKEND != "opencode":
         raise RuntimeError(
             "ULTRON_DEV_BACKEND must be either opencode or claude_code."
