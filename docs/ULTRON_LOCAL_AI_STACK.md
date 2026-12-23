@@ -68,8 +68,9 @@ uv run pytest tests/speech/test_fish_speech_tts.py tests/test_ultron_voice.py te
 ```
 
 The focused integration tests are included in the repository CI suite. The full CI
-run for commit `dab406e75f144eba809ad6000482193c5377e7b5` passed, including Python,
-Windows Python 3.12/3.13, Rust, lint and security jobs. This verifies the mocked
+run for commit `35c2c57b8423f537e2942dc99fba997b696507f7` passed, including Python,
+Windows Python 3.12/3.13, Rust, lint and security jobs. The run is available at
+https://github.com/divineiroinics/OpenUltron/actions/runs/51381695402. This verifies the mocked
 integration behavior, not live service compatibility: Qwen/Ollama, OpenCode,
 Fish Speech and ACE-Step still require separate installations and a real local
 endpoint smoke test before claiming end-to-end validation.
