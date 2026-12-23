@@ -75,6 +75,12 @@ def test_local_payload_disables_thinking_sets_cpu_bounds_and_strips_tools(
     monkeypatch.setenv("ULTRON_NUM_CTX", "not-an-int")
     assert b._int_env("ULTRON_NUM_CTX", 8192) == 8192
 
+    for value in ("0", "-1"):
+        monkeypatch.setenv("ULTRON_NUM_CTX", value)
+        monkeypatch.setenv("ULTRON_LOCAL_MAX_TOKENS", value)
+        safe = b._local_payload([{"role": "user", "content": "hi"}], stream=False)
+        assert safe["options"] == {"num_ctx": 8192, "num_predict": 300}
+
 
 def test_local_uses_ollama_api_chat_and_normalizes_message(
     monkeypatch: pytest.MonkeyPatch,
