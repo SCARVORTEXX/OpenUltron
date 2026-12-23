@@ -80,11 +80,42 @@ def warm() -> None:
     threading.Thread(target=load, name="ultron-voice-warm", daemon=True).start()
 
 
+def _fish_speech_settings() -> tuple[bool, str, float]:
+    """Return whether Fish Speech is selected, its saved voice ID, and speed."""
+    backend = os.environ.get("ULTRON_VOICE_BACKEND", "").strip().lower()
+    voice_id = ""
+    speed = 1.0
+    try:
+        from ultron.core.config import load_config
+        from ultron.speech._tts_discovery import voice_preferences
+
+        preferred, voice_id, speed = voice_preferences(load_config())
+        backend = backend or preferred
+    except Exception:
+        pass
+    return backend == "fish_speech", voice_id, speed
+
+
 def synth(text: str, voice: str | None = None) -> tuple[np.ndarray, int]:
-    """Text -> (mono float32 audio with the Ultron effect, sample rate). Needs internet (Edge TTS)."""
-    import edge_tts
+    """Text -> Ultron-processed audio via Fish Speech (if selected) or Edge TTS."""
     import soundfile as sf
 
+    use_fish, configured_voice, speed = _fish_speech_settings()
+    if use_fish:
+        from ultron.speech.fish_speech_tts import FishSpeechTTSBackend
+
+        result = FishSpeechTTSBackend().synthesize(
+            text,
+            voice_id=voice or configured_voice,
+            speed=speed,
+            output_format="wav",
+        )
+        data, sr = sf.read(io.BytesIO(result.audio), dtype="float32")
+        return fx(data, sr), sr
+
+    import edge_tts
+
+    async def grab() -> bytes:
     async def grab() -> bytes:
         buf = b""
         async for chunk in edge_tts.Communicate(
