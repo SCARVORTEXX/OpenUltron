@@ -652,7 +652,9 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
             r"\bwhat (?:did|have) i ask(?:ed)? you to remember\b|"
             r"\b(?:show|list|read|review)\b.{0,40}\b(?:my )?(?:memory|memories|remembered facts)\b",
         ):
-            return "Only read saved memories when the user asks to recall or review them."
+            return (
+                "Only read saved memories when the user asks to recall or review them."
+            )
         return {"remembered": memory_facts(200)}
 
     if name == "set_reminder":
