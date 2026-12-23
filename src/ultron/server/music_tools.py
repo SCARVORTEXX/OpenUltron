@@ -50,8 +50,10 @@ def run(name: str, args: dict[str, Any], said: str) -> str:
     if name != "music_generate":
         return "Unknown music action."
     match = re.search(
-        r"\b(generate|create|make|compose|produce)\b.{0,60}\b(music|song|track|beat|instrumental)\b|"
-        r"\b(music|song|track|beat|instrumental)\b.{0,60}\b(generate|create|make|compose|produce)\b",
+        r"\b(generate|create|make|compose|produce)\b.{0,60}"
+        r"\b(music|song|track|beat|instrumental)\b|"
+        r"\b(music|song|track|beat|instrumental)\b.{0,60}"
+        r"\b(generate|create|make|compose|produce)\b",
         said or "",
         re.I | re.S,
     )
