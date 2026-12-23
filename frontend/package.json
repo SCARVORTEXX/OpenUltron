@@ -68,6 +68,7 @@
     "katex": "$katex",
     "workbox-build": {
       "glob": "^14.0.4"
-    }
+    },
+    "es-toolkit": "^1.53.1"
   }
 }
