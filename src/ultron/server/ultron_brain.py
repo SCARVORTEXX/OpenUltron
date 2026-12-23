@@ -689,7 +689,10 @@ def _local(
     r.raise_for_status()
     _BRAIN.update(model=LOCAL_MODEL, ms=int((time.time() - t) * 1000))
     message = r.json().get("message") or {}
-    result = {"role": "assistant", "content": message.get("content") or ""}
+    result: dict[str, Any] = {
+        "role": "assistant",
+        "content": message.get("content") or "",
+    }
     calls = _ollama_tool_calls(message.get("tool_calls") or [])
     if calls:
         result["tool_calls"] = calls
@@ -733,7 +736,7 @@ def _local_stream(
                 break
     if not marked:
         _BRAIN.update(model=LOCAL_MODEL, ms=int((time.time() - t) * 1000))
-    result = {"role": "assistant", "content": content}
+    result: dict[str, Any] = {"role": "assistant", "content": content}
     if tool_calls:
         result["tool_calls"] = tool_calls
     return result
