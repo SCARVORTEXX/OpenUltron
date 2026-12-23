@@ -57,9 +57,7 @@ class _Client:
 jsonlib = json
 
 
-def test_music_generation_saves_audio_and_uses_ace_step_api(
-    tmp_path, monkeypatch
-):
+def test_music_generation_saves_audio_and_uses_ace_step_api(tmp_path, monkeypatch):
     client = _Client()
     monkeypatch.setattr(
         "ultron.tools.music_generation.httpx.Client", lambda **kwargs: client
