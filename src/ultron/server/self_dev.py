@@ -220,9 +220,7 @@ def _agent_run(
     if DEV_BACKEND == "claude_code":
         return _claude(prompt, model, tools, allowed, timeout, rules)
     if DEV_BACKEND != "opencode":
-        raise RuntimeError(
-            "ULTRON_DEV_BACKEND must be either opencode or claude_code."
-        )
+        raise RuntimeError("ULTRON_DEV_BACKEND must be either opencode or claude_code.")
 
     from types import SimpleNamespace
 
