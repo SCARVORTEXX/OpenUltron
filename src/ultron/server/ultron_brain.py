@@ -673,9 +673,7 @@ def _local_payload(
     if tools:
         # Ollama's native API expects function definitions, not the OpenAI
         # {type:function,function:{...}} wrapper.
-        payload["tools"] = [
-            tool["function"] for tool in _tools(own_browser)
-        ]
+        payload["tools"] = [tool["function"] for tool in _tools(own_browser)]
     return payload
 
 
@@ -784,7 +782,9 @@ def _chat(messages: list[dict[str, Any]], tools: bool) -> dict[str, Any]:
         ):
             _OMNIROUTE_DOWN_UNTIL = time.monotonic() + 30.0
         logger.warning(
-            "Cloud brain failed (%s); using local %s with native tool support", exc, LOCAL_MODEL
+            "Cloud brain failed (%s); using local %s with native tool support",
+            exc,
+            LOCAL_MODEL,
         )
         return _local(messages, tools=tools)
 
