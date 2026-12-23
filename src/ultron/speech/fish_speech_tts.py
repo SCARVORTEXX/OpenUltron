@@ -110,7 +110,7 @@ class FishSpeechTTSBackend(TTSBackend):
         if not isinstance(refs, list):
             return []
         return [
-            item if isinstance(item, str) else item.get("id", "")
+            item if isinstance(item, str) else item.get("id") or item.get("reference_id", "")
             for item in refs
             if isinstance(item, str) or isinstance(item, dict)
         ]
