@@ -67,5 +67,9 @@ uv run pytest tests/server/test_ultron_brain_local.py tests/server/test_music_to
 uv run pytest tests/speech/test_fish_speech_tts.py tests/test_ultron_voice.py tests/server/test_self_dev_backend.py tests/agents/test_opencode_agent.py -q
 ```
 
-These commands still need to be run in CI or on a development machine before the
-integrations can be considered verified.
+The focused integration tests are included in the repository CI suite. The full CI
+run for commit `dab406e75f144eba809ad6000482193c5377e7b5` passed, including Python,
+Windows Python 3.12/3.13, Rust, lint and security jobs. This verifies the mocked
+integration behavior, not live service compatibility: Qwen/Ollama, OpenCode,
+Fish Speech and ACE-Step still require separate installations and a real local
+endpoint smoke test before claiming end-to-end validation.
