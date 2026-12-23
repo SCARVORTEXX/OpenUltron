@@ -1,117 +1,62 @@
-# Desktop auto-update
+# Desktop update status
 
-The Ultron desktop app ships with [Tauri's updater
-plugin](https://v2.tauri.app/plugin/updater/), which checks for new
-versions on launch and every 30 minutes. When a newer signed build is
-available, the app prompts the user to download and install it.
+## Current behavior
 
-## How it works
+The desktop application does **not** currently check for or install updates
+automatically. The updater plugin is disabled in
+`frontend/src-tauri/tauri.conf.json`, and
+`frontend/src/components/Desktop/UpdateChecker.tsx` intentionally leaves
+`checkForUpdate` as a no-op so the app does not contact an update server.
 
-```
-on launch / every 30 min
-        │
-        ▼
-GET https://github.com/codeWithNitish01/OpenUltron/releases/download/desktop-latest/latest.json
-        │
-        ▼
-Parse manifest: { "version": "X.Y.Z", "platforms": { ... } }
-        │
-        ▼
-If manifest.version > installed_version:
-   download signed .dmg / .deb / .msi from manifest.platforms[target].url
-   verify against the minisign pubkey baked into the app
-   prompt user to install
-```
+Do not describe the app as having a working automatic-update flow until all of
+the following have been verified:
 
-The frontend code lives in
-[`frontend/src/components/Desktop/UpdateChecker.tsx`](../frontend/src/components/Desktop/UpdateChecker.tsx);
-the Tauri wiring is in
-[`frontend/src-tauri/tauri.conf.json`](../frontend/src-tauri/tauri.conf.json)
-under `plugins.updater`.
+1. The updater signing private key in GitHub Actions is confirmed to match the
+   public key embedded in the app.
+2. The updater plugin is explicitly enabled and points to this repository's
+   stable channel.
+3. A real Windows installer is built and its signed updater manifest is
+   verified from a published test release.
+4. An installed copy successfully discovers, downloads, verifies and installs
+   a later build.
 
-Windows ARM64 releases use an NSIS `arm64-setup.exe` installer, with a separate
-`windows-aarch64` updater entry. Windows x64 keeps its `windows-x86_64` entry.
-Release verification requires both entries and their matching signature assets,
-so an ARM64 app cannot be offered an x64 package by the release manifest.
+## Release build artifacts
 
-## How releases reach the update endpoint
+The `Desktop Build & Release` workflow is configured to create desktop
+installers and signed updater metadata for Windows x64, Windows ARM64, Linux,
+and macOS. It sends development builds to the `desktop-edge` prerelease
+channel and keeps stable releases separate under `desktop-vX.Y.Z`.
 
-The `Desktop Build & Release` GitHub Action
-([`.github/workflows/desktop.yml`](../.github/workflows/desktop.yml))
-builds signed binaries plus a `latest.json` manifest with the
-`tauri-action` step (`includeUpdaterJson: true` generates the manifest
-automatically). Where it publishes depends on the trigger.
+A successful general CI run does not prove the desktop installer build passed.
+The desktop workflow must be run separately, and its artifacts must be checked
+before a downloadable installer can be advertised.
 
-Three release streams exist:
+The stable channel is intended to use
+`https://github.com/divineiroinics/OpenUltron/releases/download/desktop-latest/latest.json`
+after a verified stable release has been published. The application does not
+poll this endpoint in its current configuration.
 
-- **`desktop-latest`** (stable auto-update channel): **this is the
-  channel the installed app polls.** It is *not* built directly —
-  instead, when a stable `desktop-vX.Y.Z` release is published, the
-  `refresh-stable-channel` job copies that release's `latest.json`
-  into `desktop-latest`. So the app is only ever offered vetted stable
-  builds, and `latest.json` here points at the current `desktop-v*`
-  assets.
-- **`desktop-vX.Y.Z`** (tagged stable): created when someone pushes a
-  `desktop-v*` git tag. The user-facing stable release with full
-  installers; also the source of truth the stable channel mirrors.
-- **`desktop-edge`** (rolling pre-release): rebuilt on every push to
-  `main` (via the `autotag` → `desktop.yml` dispatch) and on manual
-  `workflow_dispatch`. Carries the most recent CI build for testers.
-  The shipped app does **not** poll this stream, so dev builds never
-  auto-install onto stable users.
+## Signing-key safety
 
-This split means security and telemetry-policy fixes reach users on
-the next **stable** `desktop-v*` tag — cut one to ship an update.
-Edge builds are available for anyone who wants to test `main` ahead of
-a stable tag, without risking the stable population.
+The updater public key is stored at
+`frontend/src-tauri/tauri.conf.json:plugins.updater.pubkey`. The matching
+private key and passphrase, if configured, are stored as GitHub Actions
+secrets:
 
-## Signing
+- `TAURI_SIGNING_PRIVATE_KEY`
+- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
 
-Binaries are signed by `tauri-action` using the minisign key pair
-referenced via these GitHub Actions secrets:
+Never replace the public key or enable the updater until the private/public
+key pair has been verified. A mismatch makes signed updates fail verification
+and can leave users needing a manual reinstall.
 
-| Secret | Purpose |
-|---|---|
-| `TAURI_SIGNING_PRIVATE_KEY` | Private key (PEM-formatted minisign) |
-| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Passphrase for the private key |
+## Manual verification still required
 
-The matching public key is baked into the app at
-`tauri.conf.json:plugins.updater.pubkey`. If you ever need to rotate
-the key, replace the public key in the JSON file *and* update both
-secrets atomically — mismatched keys cause every update download to
-fail signature verification with no recovery path other than a manual
-reinstall.
+Before enabling automatic updates, test on a clean Windows 10/11 account:
 
-## Disabling the updater locally
-
-For frontend development, set `VITE_OPENJARVIS_NO_UPDATER=1` in your
-shell before running `npm run tauri dev`. Vite injects any
-`VITE_`-prefixed env var into `import.meta.env`, and the
-`UpdateChecker.tsx` component honors it to skip the 30-minute poll.
-
-```bash
-export VITE_OPENJARVIS_NO_UPDATER=1
-npm run tauri dev
-```
-
-This is purely a dev escape hatch — it has no effect on production
-builds (where `import.meta.env.VITE_OPENJARVIS_NO_UPDATER` will be
-`undefined` unless you explicitly set it at build time).
-
-## Verifying a release manually
-
-```bash
-# Download the latest manifest and confirm it parses cleanly
-curl -fsSL https://github.com/codeWithNitish01/OpenUltron/releases/download/desktop-latest/latest.json | jq .
-
-# Fields:
-#   version       — semver string, must match the tag (without leading "v")
-#   notes         — release notes string
-#   pub_date      — RFC3339 timestamp
-#   platforms     — map keyed by "<target>-<arch>" e.g. "darwin-aarch64"
-#                   each entry has { signature: "...", url: "..." }
-```
-
-A 404 on the manifest URL means the most recent desktop CI run
-didn't complete or didn't have signing secrets — check the
-`Desktop Build & Release` workflow logs.
+1. Install the first signed test build.
+2. Publish a second signed build to a test channel.
+3. Confirm the installed app detects the update.
+4. Confirm the downloaded signature is accepted.
+5. Install and relaunch the new version.
+6. Confirm a failed or invalid signature is rejected safely.
