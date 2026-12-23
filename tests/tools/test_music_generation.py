@@ -49,8 +49,8 @@ class _Client:
             }
         )
 
-    def get(self, url):
-        self.calls.append((url, None))
+    def get(self, url, **kwargs):
+        self.calls.append((url, kwargs))
         return _Response(content=b"fake-audio")
 
 
@@ -86,6 +86,7 @@ def test_music_generation_saves_audio_and_uses_ace_step_api(
     assert client.calls[0][1]["audio_duration"] == 20
     assert client.calls[0][1]["bpm"] == 90
     assert client.calls[1][0].endswith("/query_result")
+    assert client.calls[2][1] == {"follow_redirects": False}
 
 
 def test_music_generation_rejects_invalid_duration():
