@@ -397,7 +397,11 @@ def test_local_payload_preserves_tool_history_and_exposes_native_tools(
     ]
     payload = b._local_payload(messages, stream=True, tools=True)
 
-    assert payload["messages"] == messages
+    assert payload["messages"][0] == messages[0]
+    assert payload["messages"][1]["tool_calls"] == [
+        {"function": {"name": "system_status", "arguments": {}}}
+    ]
+    assert payload["messages"][2] == messages[2]
     assert payload["tools"] == [
         {
             "name": "system_status",
@@ -458,4 +462,10 @@ def test_local_stream_returns_native_tool_calls(
     )
 
     assert chunks == []
-    assert reply["tool_calls"] == [tool_call]
+    assert reply["tool_calls"] == [
+        {
+            "id": "ollama-call-0",
+            "type": "function",
+            "function": {"name": "system_status", "arguments": "{}"},
+        }
+    ]
