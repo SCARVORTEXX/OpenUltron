@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import json
 import sys
 from types import SimpleNamespace
@@ -26,6 +27,11 @@ class _Response:
 
 
 def test_fish_speech_backend_registered():
+    # The shared test fixture clears registries between tests. Re-run this
+    # module's registration hook after that reset, as application startup does.
+    import ultron.speech.fish_speech_tts as fish_speech_tts
+
+    importlib.reload(fish_speech_tts)
     assert TTSRegistry.contains("fish_speech")
 
 
