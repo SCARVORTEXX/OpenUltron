@@ -166,7 +166,14 @@ def _claude(
             wt / "src"
         ),  # tests import this checkout, not the running one
     }
-    for k in [k for k in env if k.endswith(("_API_KEY", "_TOKEN", "_PASSWORD"))]:
+            (
+                "_API_KEY",
+                "_TOKEN",
+                "_PASSWORD",
+                "_SECRET",
+                "_PRIVATE_KEY",
+                "_ACCESS_KEY",
+            )
         if k != "ANTHROPIC_AUTH_TOKEN":
             env.pop(k)  # the agent never sees the user's secrets
     # Fixed argv, no shell: the prompt is one argument, never parsed by a shell.
@@ -246,6 +253,7 @@ def _agent_run(
         timeout=timeout,
     )
     try:
+        prompt = f"{prompt}\n\nProject instructions (follow these):\n{rules}"
         result = agent.run(prompt)
         if result.metadata.get("error"):
             raise RuntimeError(result.content)
