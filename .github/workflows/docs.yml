@@ -7,6 +7,7 @@ on:
       - "docs/**"
       - "mkdocs.yml"
       - "src/ultron/**"
+      - ".github/workflows/docs.yml"
   pull_request:
     branches: [main]
     paths:
