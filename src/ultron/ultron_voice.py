@@ -116,7 +116,6 @@ def synth(text: str, voice: str | None = None) -> tuple[np.ndarray, int]:
     import edge_tts
 
     async def grab() -> bytes:
-    async def grab() -> bytes:
         buf = b""
         async for chunk in edge_tts.Communicate(
             text,
