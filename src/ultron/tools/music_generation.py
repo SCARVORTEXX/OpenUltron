@@ -108,7 +108,7 @@ class MusicGenerateTool(BaseTool):
             },
             category="audio",
             timeout_seconds=1200.0,
-            required_capabilities=["file:write", "network:local"],
+            required_capabilities=["file:write", "network:fetch"],
         )
 
     def execute(self, **params: Any) -> ToolResult:
