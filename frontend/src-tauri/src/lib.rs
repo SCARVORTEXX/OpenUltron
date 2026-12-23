@@ -62,8 +62,46 @@ fn total_ram_gb() -> f64 {
     }
     #[cfg(target_os = "windows")]
     {
+        // Prefer the native Windows API: WMIC is deprecated and may be absent
+        // on newer Windows installations.
+        #[repr(C)]
+        struct MemoryStatusEx {
+            length: u32,
+            memory_load: u32,
+            total_physical: u64,
+            avail_physical: u64,
+            total_page_file: u64,
+            avail_page_file: u64,
+            total_virtual: u64,
+            avail_virtual: u64,
+            avail_extended_virtual: u64,
+        }
+
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            #[link_name = "GlobalMemoryStatusEx"]
+            fn global_memory_status_ex(buffer: *mut MemoryStatusEx) -> i32;
+        }
+
+        let mut status = MemoryStatusEx {
+            length: std::mem::size_of::<MemoryStatusEx>() as u32,
+            memory_load: 0,
+            total_physical: 0,
+            avail_physical: 0,
+            total_page_file: 0,
+            avail_page_file: 0,
+            total_virtual: 0,
+            avail_virtual: 0,
+            avail_extended_virtual: 0,
+        };
+        // SAFETY: status is a valid, correctly sized MEMORYSTATUSEX buffer
+        // and remains alive for the duration of the Win32 call.
+        if unsafe { global_memory_status_ex(&mut status) } != 0 && status.total_physical > 0 {
+            return status.total_physical as f64 / (1024.0 * 1024.0 * 1024.0);
+        }
+
+        // Compatibility fallback for unusual Windows environments.
         use std::process::Command;
-        // wmic returns TotalVisibleMemorySize in KB
         if let Ok(output) = Command::new("wmic")
             .args(["OS", "get", "TotalVisibleMemorySize", "/value"])
             .output()
@@ -72,14 +110,18 @@ fn total_ram_gb() -> f64 {
                 for line in s.lines() {
                     if let Some(val) = line.strip_prefix("TotalVisibleMemorySize=") {
                         if let Ok(kb) = val.trim().parse::<u64>() {
-                            return kb as f64 / (1024.0 * 1024.0);
+                            if kb > 0 {
+                                return kb as f64 / (1024.0 * 1024.0);
+                            }
                         }
                     }
                 }
             }
         }
     }
-    8.0
+    // Unknown RAM must stay unknown. Treating it as 8 GB could trigger a
+    // multi-gigabyte model download on a machine whose capacity is unverified.
+    0.0
 }
 
 /// Return the Qwen3.5 models that fit in `ram_gb`, smallest first.
@@ -4358,6 +4400,17 @@ mod tests {
         };
         let plan = boot_plan(&cfg, 1.0);
         assert_eq!(plan.model_to_pull.as_deref(), Some(super::FALLBACK_MODEL));
+    }
+
+    #[test]
+    fn boot_plan_ollama_uses_tiny_fallback_when_ram_detection_is_unknown() {
+        let cfg = InferenceConfig {
+            kind: SourceKind::Ollama,
+            ..Default::default()
+        };
+        let plan = boot_plan(&cfg, 0.0);
+        assert_eq!(plan.model_to_pull.as_deref(), Some(super::FALLBACK_MODEL));
+        assert!(plan.launch_ollama);
     }
 
     #[test]
