@@ -13,7 +13,7 @@
 
 **One repo. $0. Windows 10/11. With Voice ID, it answers to you, not the TV.**
 
-[![Stars](https://img.shields.io/github/stars/divineiroinics/OpenUltron?style=social)](https://github.com/divineiroinics/OpenUltron/stargazers)
+[![Stars](https://img.shields.io/github/stars/SCARVORTEXX/OpenUltron?style=social)](https://github.com/SCARVORTEXX/OpenUltron/stargazers)
 [![License](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)](#quick-start)
 [![Price](https://img.shields.io/badge/price-%240-brightgreen)](#is-it-really-free)
@@ -83,7 +83,7 @@ If you want AI that works for you and not for a subscription, **a ⭐ is how mor
 You need **Windows 10/11**, [uv](https://docs.astral.sh/uv/getting-started/installation/), [Node.js 22+](https://nodejs.org) and a microphone.
 
 ```bash
-git clone https://github.com/divineiroinics/OpenUltron.git
+git clone https://github.com/SCARVORTEXX/OpenUltron.git
 cd OpenUltron
 uv sync --extra desktop --extra voice --extra ultron-desktop --extra browser
 cd frontend && npm install && cd ..
@@ -106,7 +106,7 @@ Pilot looks at up to 8 screens per request. For a long job it stops and asks; sa
 - 🏠 **Works offline.** No internet? It falls back to a local [Ollama](https://ollama.com) model that runs on a 4 GB GPU.
 - 🆓 **Any brain you like.** Free NVIDIA Nemotron and OpenRouter models by default, or your own key for Gemini, OpenAI, Claude, GLM, DeepSeek or any OpenAI-compatible service.
 - 📱 **Telegram.** Send a text or a voice note from your phone, get a voice reply back.
-- 📲 **Android app (early).** The HUD on your phone: ask by voice or camera, on its own with free AI keys or offline with Google Gemma, or linked to your PC by QR code. [Download the APK](https://github.com/divineiroinics/OpenUltron/releases) or [build it yourself](android/README.md).
+- 📲 **Android app (early).** The HUD on your phone: ask by voice or camera, on its own with free AI keys or offline with Google Gemma, or linked to your PC by QR code. [Download the APK](https://github.com/SCARVORTEXX/OpenUltron/releases) or [build it yourself](android/README.md).
 - 🔴 **Looks the part.** A floating orb on your desktop and a full-screen sci-fi HUD. Prefer a face? Say *"humanoid mode"*.
 
 <div align="center">
@@ -158,7 +158,7 @@ Full write-up: [SECURITY-ASSESSMENT.md](SECURITY-ASSESSMENT.md). Found a vulnera
 > For a non-interactive / agent-driven setup checklist, see [`docs/getting-started/voice-assistant.md`](docs/getting-started/voice-assistant.md).
 
 ```bash
-git clone https://github.com/divineiroinics/OpenUltron.git
+git clone https://github.com/SCARVORTEXX/OpenUltron.git
 cd OpenUltron
 uv sync --extra desktop --extra voice --extra ultron-desktop --extra browser --group desktop-native
 cd frontend && npm install && cd ..
@@ -387,7 +387,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Most wanted: **Pilot on macOS/Linux**, m
 
 ### If you want AI that works for you and not a subscription, give it a ⭐
 
-[![Star History](https://api.star-history.com/svg?repos=divineiroinics/OpenUltron&type=Date)](https://star-history.com/#divineiroinics/OpenUltron&Date)
+[![Star History](https://api.star-history.com/svg?repos=SCARVORTEXX/OpenUltron&type=Date)](https://star-history.com/#SCARVORTEXX/OpenUltron&Date)
 
 </div>
 
@@ -420,7 +420,7 @@ A one-time chai of $9 / ₹499 or more gets a lifetime key. The key is checked o
 
 ### Hall of fame
 
-The people who keep Ultron going. Supported it? Put your name (or handle) in the UPI note, or say hi in [Discussions](https://github.com/divineiroinics/OpenUltron/discussions), and you'll be listed here. Nothing is listed without your OK.
+The people who keep Ultron going. Supported it? Put your name (or handle) in the UPI note, or say hi in [Discussions](https://github.com/SCARVORTEXX/OpenUltron/discussions), and you'll be listed here. Nothing is listed without your OK.
 
 - *Your name could be first.* ✨
 
