@@ -150,11 +150,11 @@ case "$ARCHIVE_TYPE" in
             # paths and validate the ZIP before asking Expand-Archive to unpack it.
             ARCHIVE_WIN="$(cygpath -w "$ARCHIVE_FILE")"
             DEST_WIN="$(cygpath -w "$OLLAMA_TMP_DIR")"
-            powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; \$zip=[System.IO.Compression.ZipFile]::OpenRead('$ARCHIVE_WIN'); \$zip.Dispose(); Expand-Archive -LiteralPath '$ARCHIVE_WIN' -DestinationPath '$DEST_WIN' -Force"
+            powershell.exe -NoProfile -NonInteractive -Command "\$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; \$zip=[System.IO.Compression.ZipFile]::OpenRead('$ARCHIVE_WIN'); \$zip.Dispose(); Expand-Archive -LiteralPath '$ARCHIVE_WIN' -DestinationPath '$DEST_WIN' -Force"
         elif command -v powershell.exe &>/dev/null; then
             ARCHIVE_WIN="$ARCHIVE_FILE"
             DEST_WIN="$OLLAMA_TMP_DIR"
-            powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; \$zip=[System.IO.Compression.ZipFile]::OpenRead('$ARCHIVE_WIN'); \$zip.Dispose(); Expand-Archive -LiteralPath '$ARCHIVE_WIN' -DestinationPath '$DEST_WIN' -Force"
+            powershell.exe -NoProfile -NonInteractive -Command "\$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; \$zip=[System.IO.Compression.ZipFile]::OpenRead('$ARCHIVE_WIN'); \$zip.Dispose(); Expand-Archive -LiteralPath '$ARCHIVE_WIN' -DestinationPath '$DEST_WIN' -Force"
         else
             echo "No ZIP extractor found (need unzip or PowerShell Expand-Archive)"
             exit 1
