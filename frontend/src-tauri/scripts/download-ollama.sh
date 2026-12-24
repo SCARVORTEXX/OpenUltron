@@ -128,6 +128,12 @@ case "$ARCHIVE_TYPE" in
     zip)
         if command -v unzip &>/dev/null; then
             unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        elif command -v powershell.exe &>/dev/null && command -v cygpath &>/dev/null; then
+            # PowerShell does not understand Git Bash /tmp paths. Convert both
+            # paths to native Windows paths before calling Expand-Archive.
+            ARCHIVE_WIN="$(cygpath -w "$ARCHIVE_FILE")"
+            DEST_WIN="$(cygpath -w "$OLLAMA_TMP_DIR")"
+            powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '$ARCHIVE_WIN' -DestinationPath '$DEST_WIN' -Force"
         elif command -v powershell.exe &>/dev/null; then
             powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '$ARCHIVE_FILE' -DestinationPath '$OLLAMA_TMP_DIR' -Force"
         else
