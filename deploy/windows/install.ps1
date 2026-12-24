@@ -24,10 +24,10 @@
          deploy/windows/ultron-service.ps1).
 
     Usage (one-liner):
-      irm https://raw.githubusercontent.com/divineiroinics/OpenUltron/main/deploy/windows/install.ps1 | iex
+      irm https://raw.githubusercontent.com/SCARVORTEXX/OpenUltron/main/deploy/windows/install.ps1 | iex
 
     Usage (file invocation, supports flags):
-      irm https://raw.githubusercontent.com/divineiroinics/OpenUltron/main/deploy/windows/install.ps1 -OutFile install.ps1
+      irm https://raw.githubusercontent.com/SCARVORTEXX/OpenUltron/main/deploy/windows/install.ps1 -OutFile install.ps1
       .\install.ps1 -SkipService
 
     Flags (when running the file directly):
@@ -284,7 +284,7 @@ if (-not (Test-Path $installRoot)) {
 $repoUrl = if ($env:OPENJARVIS_REPO_URL) {
     $env:OPENJARVIS_REPO_URL
 } else {
-    'https://github.com/divineiroinics/OpenUltron.git'
+    'https://github.com/SCARVORTEXX/OpenUltron.git'
 }
 
 if (Test-Path (Join-Path $srcDir '.git')) {
@@ -622,5 +622,5 @@ if ($shouldInstallService) {
     Write-Host "           powershell -File `"$serviceScript`" uninstall    (remove)"
 }
 Write-Host ""
-Write-Host "  Docs:    https://github.com/divineiroinics/OpenUltron/tree/main/deploy/windows"
+Write-Host "  Docs:    https://github.com/SCARVORTEXX/OpenUltron/tree/main/deploy/windows"
 Write-Host ""
