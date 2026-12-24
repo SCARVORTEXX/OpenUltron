@@ -9,7 +9,7 @@ PowerShell, without WSL2 or Docker.
 In an elevated-or-regular PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/divineiroinics/OpenUltron/main/deploy/windows/install.ps1 | iex
+irm https://raw.githubusercontent.com/SCARVORTEXX/OpenUltron/main/deploy/windows/install.ps1 | iex
 ```
 
 What it does:
@@ -18,7 +18,7 @@ What it does:
 2. Checks Python 3.11 – 3.13 (3.14 has no numpy wheels yet — see #432).
 3. Checks `git` on PATH.
 4. Installs `uv` (https://astral.sh/uv) if absent.
-5. Clones `divineiroinics/OpenUltron` to `%LOCALAPPDATA%\Ultron`
+5. Clones `SCARVORTEXX/OpenUltron` to `%LOCALAPPDATA%\Ultron`
    (override the source with `$env:OPENJARVIS_REPO_URL` and the install
    directory with `$env:OPENJARVIS_HOME`).
 6. Runs `uv sync --extra desktop --group desktop-native` so the FastAPI server,
@@ -40,7 +40,7 @@ absent:
 
 ```powershell
 $env:OPENJARVIS_SKIP_SERVICE = '1'
-irm https://raw.githubusercontent.com/divineiroinics/OpenUltron/main/deploy/windows/install.ps1 | iex
+irm https://raw.githubusercontent.com/SCARVORTEXX/OpenUltron/main/deploy/windows/install.ps1 | iex
 ```
 
 The available env vars: `OPENJARVIS_SKIP_SERVICE`, `OPENJARVIS_SERVICE`,
@@ -112,7 +112,7 @@ uv sync --extra desktop --group desktop-native
 Or re-run the installer with `-Force`:
 
 ```powershell
-irm https://raw.githubusercontent.com/divineiroinics/OpenUltron/main/deploy/windows/install.ps1 | iex
+irm https://raw.githubusercontent.com/SCARVORTEXX/OpenUltron/main/deploy/windows/install.ps1 | iex
 # (then re-run with the file directly, passing -Force)
 ```
 
