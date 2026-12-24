@@ -51,7 +51,9 @@ else
             esac
             ;;
         *)
-            echo "Unsupported OS: $OS"; exit 1 ;;
+            echo "Unsupported OS: $OS"
+            exit 1
+            ;;
     esac
 fi
 
@@ -124,7 +126,14 @@ case "$ARCHIVE_TYPE" in
         fi
         ;;
     zip)
-        unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        if command -v unzip &>/dev/null; then
+            unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        elif command -v powershell.exe &>/dev/null; then
+            powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '$ARCHIVE_FILE' -DestinationPath '$OLLAMA_TMP_DIR' -Force"
+        else
+            echo "No ZIP extractor found (need unzip or PowerShell Expand-Archive)"
+            exit 1
+        fi
         ;;
 esac
 
