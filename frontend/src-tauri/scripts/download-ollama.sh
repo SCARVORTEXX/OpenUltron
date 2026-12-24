@@ -108,8 +108,23 @@ OLLAMA_TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$OLLAMA_TMP_DIR"' EXIT
 
 echo "Downloading: $ASSET_URL"
-ARCHIVE_FILE="$OLLAMA_TMP_DIR/ollama-archive"
-curl -fSL --progress-bar "$ASSET_URL" -o "$ARCHIVE_FILE"
+# Keep the real archive extension: PowerShell Expand-Archive rejects ZIP
+# files whose path does not end in .zip.
+case "$ARCHIVE_TYPE" in
+    tgz) ARCHIVE_FILE="$OLLAMA_TMP_DIR/ollama-archive.tgz" ;;
+    zst) ARCHIVE_FILE="$OLLAMA_TMP_DIR/ollama-archive.tar.zst" ;;
+    zip) ARCHIVE_FILE="$OLLAMA_TMP_DIR/ollama-archive.zip" ;;
+    *) echo "Unsupported archive type: $ARCHIVE_TYPE"; exit 1 ;;
+esac
+
+curl -fSL --retry 3 --retry-delay 2 --progress-bar "$ASSET_URL" -o "$ARCHIVE_FILE"
+if [ ! -s "$ARCHIVE_FILE" ]; then
+    echo "Download failed or produced an empty archive: $ARCHIVE_FILE"
+    exit 1
+fi
+
+echo "Downloaded archive:"
+ls -lh "$ARCHIVE_FILE"
 
 echo "Extracting..."
 case "$ARCHIVE_TYPE" in
@@ -127,15 +142,19 @@ case "$ARCHIVE_TYPE" in
         ;;
     zip)
         if command -v unzip &>/dev/null; then
+            # Test the ZIP central directory before extracting it.
+            unzip -tq "$ARCHIVE_FILE"
             unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
         elif command -v powershell.exe &>/dev/null && command -v cygpath &>/dev/null; then
-            # PowerShell does not understand Git Bash /tmp paths. Convert both
-            # paths to native Windows paths before calling Expand-Archive.
+            # PowerShell does not understand Git Bash paths. Convert both
+            # paths and validate the ZIP before asking Expand-Archive to unpack it.
             ARCHIVE_WIN="$(cygpath -w "$ARCHIVE_FILE")"
             DEST_WIN="$(cygpath -w "$OLLAMA_TMP_DIR")"
-            powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '$ARCHIVE_WIN' -DestinationPath '$DEST_WIN' -Force"
+            powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; \$zip=[System.IO.Compression.ZipFile]::OpenRead('$ARCHIVE_WIN'); \$zip.Dispose(); Expand-Archive -LiteralPath '$ARCHIVE_WIN' -DestinationPath '$DEST_WIN' -Force"
         elif command -v powershell.exe &>/dev/null; then
-            powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '$ARCHIVE_FILE' -DestinationPath '$OLLAMA_TMP_DIR' -Force"
+            ARCHIVE_WIN="$ARCHIVE_FILE"
+            DEST_WIN="$OLLAMA_TMP_DIR"
+            powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; \$zip=[System.IO.Compression.ZipFile]::OpenRead('$ARCHIVE_WIN'); \$zip.Dispose(); Expand-Archive -LiteralPath '$ARCHIVE_WIN' -DestinationPath '$DEST_WIN' -Force"
         else
             echo "No ZIP extractor found (need unzip or PowerShell Expand-Archive)"
             exit 1
