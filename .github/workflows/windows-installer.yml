@@ -1,3 +1,4 @@
+# Rebuilds an unsigned Windows x64 NSIS installer without signing or Supabase secrets.
 name: Windows Installer (Unsigned)
 
 on:
